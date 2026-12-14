@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { movedIndex, occurrenceKeys } from './queue'
+import { duplicateIndices, movedIndex, occurrenceKeys } from './queue'
 
 describe('movedIndex', () => {
   it('follows the current track when it is the one moved', () => {
@@ -22,5 +22,14 @@ describe('movedIndex', () => {
 describe('occurrenceKeys', () => {
   it('numbers repeats of the same id', () => {
     expect(occurrenceKeys([7, 8, 7, 7])).toEqual(['7:0', '8:0', '7:1', '7:2'])
+  })
+})
+
+describe('duplicateIndices', () => {
+  it('lists later copies, last first', () => {
+    expect(duplicateIndices([5, 7, 5, 9, 7, 5])).toEqual([5, 4, 2])
+  })
+  it('is empty when every song is different', () => {
+    expect(duplicateIndices([1, 2, 3])).toEqual([])
   })
 })

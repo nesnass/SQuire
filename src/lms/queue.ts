@@ -15,3 +15,11 @@ export function occurrenceKeys(ids: (string | number)[]): string[] {
     return `${id}:${n}`
   })
 }
+
+// Positions of every repeat of an earlier id, last first so deleting them in turn leaves the rest in place
+export function duplicateIndices(ids: (string | number)[]): number[] {
+  const seen = new Set<string | number>()
+  const repeats: number[] = []
+  ids.forEach((id, i) => (seen.has(id) ? repeats.unshift(i) : seen.add(id)))
+  return repeats
+}

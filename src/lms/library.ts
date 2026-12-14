@@ -1,4 +1,5 @@
 import { lmsCommand, lmsQuery } from './client'
+import { duplicateIndices } from './queue'
 import type {
   Album,
   AlbumsResponse,
@@ -252,6 +253,12 @@ export async function createPlaylist(name: string): Promise<number> {
 
 async function playlistCount(playlistId: number): Promise<number> {
   return (await fetchPlaylistTracks(0, 0, playlistId)).count
+}
+
+// Positions of the songs that already appear earlier in the playlist
+export async function findPlaylistDuplicates(playlistId: number): Promise<number[]> {
+  const { items } = await fetchPlaylistTracks(0, await playlistCount(playlistId), playlistId)
+  return duplicateIndices(items.map((t) => t.id))
 }
 
 // One command per song, in order, so the playlist keeps the order they were given in.

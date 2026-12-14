@@ -5,6 +5,7 @@ import {
   deletePlaylist,
   fetchPlaylists,
   fetchPlaylistTracks,
+  findPlaylistDuplicates,
   movePlaylistTrack,
   removeFromPlaylist,
   renamePlaylist,
@@ -65,10 +66,12 @@ function edit(change: (items: LibraryTrack[]) => LibraryTrack[], command: () => 
     })
 }
 
+// A song can be in a playlist twice, so its id alone can't key a row
+const rowKeys = computed(() => occurrenceKeys(tracks.items.value.map((t) => t.id)))
+
 const editRows = computed<EditableRow[]>(() => {
-  const keys = occurrenceKeys(tracks.items.value.map((t) => t.id))
   return tracks.items.value.map((t, i) => ({
-    key: keys[i],
+    key: rowKeys.value[i],
     title: t.title,
     subtitle: t.artist,
     art: coverUrl(t.artwork_track_id, 96),
@@ -123,6 +126,36 @@ function rename() {
   }
 }
 
+async function removeDuplicates() {
+  const id = props.playlist.id
+  let repeats: number[]
+  try {
+    await pending
+    repeats = await findPlaylistDuplicates(id)
+  } catch {
+    showToast("Couldn't reach the server")
+    return
+  }
+  if (!repeats.length) return showToast('No duplicates in this playlist')
+
+  const copies = repeats.length === 1 ? '1 duplicate' : `${repeats.length} duplicates`
+  confirmSheet.value = {
+    title: `Remove ${copies}?`,
+    message: 'The first copy of each song stays where it is.',
+    confirmLabel: `Remove ${copies}`,
+    run: async () => {
+      try {
+        // Looked up again: deleting by position from a stale list would remove the wrong songs
+        for (const index of await findPlaylistDuplicates(id)) await removeFromPlaylist(id, index)
+        showToast(`Removed ${copies}`)
+      } finally {
+        // Reloads this page and the playlist lists, even after a partial removal
+        playlistsVersion.value++
+      }
+    },
+  }
+}
+
 function confirmDelete() {
   const name = info.value.playlist
   confirmSheet.value = {
@@ -149,6 +182,7 @@ function playlistActions() {
       extra: [
         { label: 'Edit songs', icon: 'edit', run: () => (editing.value = true) },
         { label: 'Rename playlist', icon: 'edit', run: rename },
+        { label: 'Remove duplicates', icon: 'remove', run: removeDuplicates },
         { label: 'Delete playlist', icon: 'delete', danger: true, run: confirmDelete },
       ],
     },
@@ -201,7 +235,7 @@ onMounted(() => {
 
     <EditableTrackList v-if="editing" :tracks="editRows" @remove="remove" @move="move" />
     <ol v-else>
-      <li v-for="(t, i) in tracks.items.value" :key="t.id">
+      <li v-for="(t, i) in tracks.items.value" :key="rowKeys[i]">
         <TrackRow :track="t" @play="play('load', target, { playIndex: i })" @more="trackActions(t, i)" />
       </li>
     </ol>
