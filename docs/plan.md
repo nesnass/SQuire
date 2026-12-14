@@ -31,7 +31,7 @@ Nothing here calls for a rewrite or a new dependency.
 | Server-side pref for disabled players | Keep | Correct call: per-device storage would let another phone play to a "disabled" room. |
 | LyrPlay bridge as one seam (`src/native/lyrplay.ts`) | Keep | Small, documented, tested. |
 | Empty `Plugin.pm` | Change | It should serve `index.html` uncached (P2.5). |
-| No lint or CI | Change, lightly | P3.3. |
+| No lint | Change, lightly | P3.3. CI runs typecheck and tests. |
 
 ### Polling
 
@@ -73,7 +73,7 @@ Missing, in order of how likely each is to send someone back to Material:
 | Sleep timer, power, per-player settings | Low for sleep/power; settings are large | P2.2 (sleep and power only) |
 
 Not planned: folders, plugin apps, a link to Material, server settings, player settings beyond sleep/power,
-library rescans, lyrics, a light theme. Squire covers what this household uses; add any of these when it's
+library rescans, a light theme. Squire covers what this household uses; add any of these when it's
 missed.
 
 ## UX and UI
@@ -160,6 +160,16 @@ missed.
 | 3.5 | If Squire is to be shared: plugin icon, `repo.xml`, a release build |
 | 3.6 | Cover view in now playing on tablet and desktop (spec below) |
 
+### P4 — ahead of Material, from LyrPlay's issue tracker
+
+| # | Change | Cost |
+|---|---|---|
+| 4.1 | Gestures: edge-swipe back, skip on the mini player, row swipes, long-press menus, swipe between rooms ([LyrPlay #160](https://github.com/mtxmiller/LyrPlay/issues/160)) | 3–4 days, in parts |
+| 4.2 | Localisation ([LyrPlay #9](https://github.com/mtxmiller/LyrPlay/issues/9)) | 1–2 days, then translators |
+
+Not planned: Wake-on-LAN ([LyrPlay #38](https://github.com/mtxmiller/LyrPlay/issues/38)). A sleeping server
+can't serve the skin, and a page can't send the UDP magic packet. It belongs in LyrPlay.
+
 ### Suggested order
 
 1.1, 1.5 and 1.6 first: each is under an hour and all three are visible daily. Then 1.2 and 1.4, which are
@@ -240,8 +250,8 @@ races with a layer opened in the same tick. Tests in `history.test.ts` cover thi
 Transition: levels in `StackView` slide in from the right over 200 ms and out the same way, with
 `motion-reduce:duration-0`, using the same `Transition` classes approach as `BottomSheet`.
 
-No custom edge-swipe. Safari and a home-screen app already map the edge swipe to history back, and a second
-gesture would fight it.
+In a Safari tab the edge swipe is the browser's and maps to history back. A home-screen app and LyrPlay from
+1.8.3 have no edge swipe of their own; 4.1 adds one there.
 
 Check on a phone before merging:
 
@@ -390,19 +400,86 @@ On wide screens (`md:` and up) now playing gets a second state where the cover f
 Done when: on an iPad in both orientations and at 1440×900, one tap shows the cover full screen and one tap
 returns to the controls; play/pause works from the bottom bar without leaving the cover.
 
+### 4.1 Gestures
+
+#160 asks to drive the app by swiping rather than tapping controls, with back as the example. Material's
+only phone gesture is swiping between Browse, Now playing and Queue. LyrPlay's author pointed #160 at Material
+and is turning off WebKit's back/forward swipe in 1.8.3 because it brings stale page snapshots into view.
+
+Already built: swipe up on the mini player opens now playing, drag down closes a sheet, swipe on the artwork
+skips, drag reorders, the letter rail scrubs.
+
+Rules for every gesture:
+
+- It is a shortcut for a visible control, never the only way (WCAG 2.5.1).
+- One horizontal gesture per surface. No swiping between tabs: it would fight Home's shelves, the edge swipe
+  and the artwork skip.
+- Mostly vertical moves are scrolling and never trigger a horizontal gesture, as on the artwork today.
+- `motion-reduce`: nothing follows the finger; a completed gesture acts at once.
+
+In order, each shippable on its own:
+
+**a. Edge-swipe back (about a day).**
+
+- A drag starting within 20 px of the left edge moves the top `StackView` level with the finger; the level
+  under it is already mounted and shows behind. Release past a third of the width, or with enough speed,
+  finishes the slide and closes the level through `history.ts`; otherwise it springs back.
+- On only when the page owns the gesture: `host.native` or `(display-mode: standalone)`. In a Safari tab the
+  browser's swipe stays.
+- Sheets keep their drag-down; the edge swipe doesn't close sheets.
+
+**b. Skip on the mini player (about an hour).** Horizontal swipe skips forward and back, as on the artwork;
+for radio it steps through stations, as `useTransport` already does. Swipe up still opens now playing.
+
+**c. Row swipes (1–2 days).** The row follows the finger and reveals its action underneath, as in iOS Mail;
+past half the width it acts, otherwise springs back. One row open at a time.
+
+- Queue: swipe left removes (`removeFromQueue`), with an Undo toast that puts the track back where it was
+  (`playlist add` then `playlist move` to the old index; LMS has no insert-at-index). ✗
+- Library track and album rows: swipe right is Play next (the `insert` mode in `playActions.ts`).
+- Not in edit mode, where the drag handle owns the row.
+
+**d. Long-press for the ⋯ menu (half a day).** Holding a row or tile for 500 ms opens the same action sheet
+as its ⋯ button. Movement past 10 px cancels. `-webkit-touch-callout: none` and `user-select: none` on those
+elements so iOS's own menu doesn't appear.
+
+**e. Swipe between rooms in now playing (half a day).** Horizontal swipe on the room name button switches to
+the next or previous visible room, in Rooms order, with a short slide of the name and a toast naming the
+room. Off under Player Focus, where there is one room.
+
+Done when: in LyrPlay 1.8.3 and a home-screen app, an edge swipe goes up one level with the level visible
+underneath and a short swipe springs back; the mini player skips; a queue row swipes away and Undo brings it
+back; a long press opens the row's menu without iOS's callout; the room name swipes between rooms; vertical
+scrolling still works on every surface that has a gesture; each action is still reachable by tapping.
+
+### 4.2 Localisation
+
+Material ships in about 30 languages; Squire is English only, so for many users this is a gap, not an edge.
+
+- Own `t(key, vars)` with a plural form, one JSON file per language in `src/i18n/`; no `vue-i18n`.
+- Language from LMS's `pref language`, falling back to `navigator.language`.
+- About 250 strings across the components, store toasts and `aria-label`s. LMS already localises what it
+  returns (genres, plugin menus).
+- Labels must survive longer text: check the tab bar, Library switcher and room card in German.
+- Translations from the community; LyrPlay's #9 thread has volunteers, and Crowdin's free tier was suggested.
+
+Done when: switching LMS to another language switches Squire on reload, with no English left except data.
+
 ## Status
 
-Built on `rn/fable-review` (uncommitted at the time of writing): 1.1–1.6, 2.1–2.4, 2.6, 2.7, 3.1, 3.2, 3.4,
-3.6, the CI workflow and release script from 3.3 and 3.5. Wide layout (3.1) starts at 1280 px; content grids
-use container queries so they size to the main column.
+Built: 1.1–1.6, 2.1–2.4, 2.6, 2.7, 3.1, 3.2, 3.4, 3.6, CI from 3.3, and from 3.5 the release script and
+v0.1.0 on GitHub Releases. Also built outside the plan: lyrics and track info, a decade selector, a letter
+rail, slide transitions, and remove-duplicates for playlists. Wide layout (3.1) starts at 1280 px; content
+grids use container queries so they size to the main column.
 
 Not done:
 
 - 2.5: needs a Perl handler tested against the live LMS.
-- 3.3: moving `@vue/devtools-api` to `devDependencies` and adding `oxlint` (package installs not run).
-- 3.5: plugin icon; hosting for the release zip and `repo.xml`.
+- 3.3: moving `@vue/devtools-api` to `devDependencies` and adding `oxlint`.
+- 3.5: plugin icon.
+- P4.
 
 ## Open questions
 
-None. Squire is used on phone, iPad and desktop, so P3.1 stays; it should be publishable eventually, so
-P3.5 stays.
+- Will LyrPlay make the skin path configurable? Until it does, LyrPlay users need the proxy in
+  `docs/lyrplay-bridge.md`.
