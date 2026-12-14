@@ -2,17 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { connectionMessage, parseHostParams, playerMessage } from './lyrplay'
 
 // The query strings LyrPlay builds (ContentView.swift materialWebURL)
-const LYRPLAY = '?hide=mediaControls&nativePlayer=w&nativeConnectionStatus=w&topPad=59&appSettings=lmsstream://settings&appSettingsName=iOS%20App%20Settings'
-const LYRPLAY_FOCUS = '?player=iPhone&single&hide=mediaControls&nativePlayer=w&nativeConnectionStatus=w&appSettings=lmsstream://settings&appSettingsName=iOS%20App%20Settings'
+const LYRPLAY = '?hide=mediaControls&nativePlayer=w&nativeConnectionStatus=w&topPad=59&appSettings=lmsstream://settings'
+const LYRPLAY_FOCUS = '?player=iPhone&single&hide=mediaControls&nativePlayer=w&nativeConnectionStatus=w&appSettings=lmsstream://settings'
 
 describe('parseHostParams', () => {
   it('reads LyrPlay params', () => {
     expect(parseHostParams(LYRPLAY)).toEqual({
       native: true,
       connectionStatus: true,
-      settings: { url: 'lmsstream://settings', name: 'iOS App Settings' },
+      settings: { url: 'lmsstream://settings', name: 'App settings' },
       focusPlayer: undefined,
     })
+  })
+  it('names the settings button from appSettingsName', () => {
+    expect(parseHostParams(`${LYRPLAY}&appSettingsName=iOS%20App%20Settings`).settings?.name).toBe('iOS App Settings')
   })
   it('focuses on the named player only with single', () => {
     expect(parseHostParams(LYRPLAY_FOCUS).focusPlayer).toBe('iPhone')
