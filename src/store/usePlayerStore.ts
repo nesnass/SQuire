@@ -1,7 +1,7 @@
 import { ref, computed } from 'vue'
 import { createStore } from './dev-store'
 import { lmsCommand, lmsQuery } from '@/lms/client'
-import { isStalled, isWaiting, waitingSince, type WaitTimes } from '@/lms/playback'
+import { isStalled, isWaiting, playsOnPowerOn, waitingSince, withPlayOnPowerOn, type WaitTimes } from '@/lms/playback'
 import { movedIndex } from '@/lms/queue'
 import type { LmsCommand, Player, PlayersResponse, PlayTarget, StatusResponse, SyncGroupsResponse, Track } from '@/lms/types'
 
@@ -578,6 +578,15 @@ function usePlayerStore() {
       if (disabled && grouped) await send(playerId, ['sync', '-'], false)
       if (disabled && wasPlaying) await send(playerId, ['pause', 1], false)
       await refresh()
+    },
+    // Read on demand: it only matters in the room menu, so it isn't worth a query on every poll
+    async playsOnConnect(playerId: string): Promise<boolean> {
+      const r = await lmsQuery<{ _p2: string | null }>(playerId, ['playerpref', 'powerOnResume', '?'])
+      return playsOnPowerOn(r._p2 ?? '')
+    },
+    async setPlaysOnConnect(playerId: string, play: boolean) {
+      const r = await lmsQuery<{ _p2: string | null }>(playerId, ['playerpref', 'powerOnResume', '?'])
+      await lmsCommand(playerId, ['playerpref', 'powerOnResume', withPlayOnPowerOn(r._p2 ?? '', play)])
     },
     // Sent to every member, so a synced room sleeps or switches off as one whatever LMS's sync prefs say
     setSleep(roomId: string, seconds: number) {

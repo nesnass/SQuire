@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isStalled, isWaiting, waitingSince } from './playback'
+import { isStalled, isWaiting, playsOnPowerOn, waitingSince, withPlayOnPowerOn } from './playback'
 import type { StatusResponse } from './types'
 
 const waiting: StatusResponse = { mode: 'play', waitingToPlay: 1, time: 12, duration: 200 }
@@ -42,5 +42,21 @@ describe('isStalled', () => {
   it('does not treat a stream with no length as ended', () => {
     const stream: StatusResponse = { mode: 'play', waitingToPlay: 1, time: 5 }
     expect(isStalled(stream, { fetchedAt: 100, waitingSince: 100 })).toBe(false)
+  })
+})
+
+describe('powerOnResume', () => {
+  it('reads whether switching on plays', () => {
+    expect(playsOnPowerOn('PauseOff-PlayOn')).toBe(true)
+    expect(playsOnPowerOn('StopOff-ResetPlayOn')).toBe(true)
+    expect(playsOnPowerOn('PauseOff-NoneOn')).toBe(false)
+    expect(playsOnPowerOn('StopOff-ResetOn')).toBe(false)
+  })
+
+  it('changes only the switch-on half', () => {
+    expect(withPlayOnPowerOn('PauseOff-PlayOn', false)).toBe('PauseOff-NoneOn')
+    expect(withPlayOnPowerOn('StopOff-ResetPlayOn', false)).toBe('StopOff-NoneOn')
+    expect(withPlayOnPowerOn('StopOff-NoneOn', true)).toBe('StopOff-PlayOn')
+    expect(withPlayOnPowerOn('', true)).toBe('PauseOff-PlayOn')
   })
 })

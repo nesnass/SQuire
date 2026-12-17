@@ -59,8 +59,17 @@ function setPower(on: boolean) {
   report(actions.setPower(props.room.id, on), `${props.room.label} turned ${on ? 'on' : 'off'}`)
 }
 
-function openMenu() {
+function setPlaysOnConnect(id: string, name: string, play: boolean) {
+  report(
+    actions.setPlaysOnConnect(id, play),
+    play ? `${name} will start playing when it connects` : `${name} will stay paused when it connects`,
+  )
+}
+
+async function openMenu() {
   const solo = props.room.members.length === 1
+  // Unreadable means the item is left out rather than shown in a state that might be wrong
+  const playsOnConnect = await Promise.all(props.room.members.map((m) => actions.playsOnConnect(m.id).catch(() => null)))
   const items: SheetAction[] = []
   if (online.value && props.room.power) {
     const label = sleepMinutes.value ? `Sleep timer · ${sleepMinutes.value} min` : 'Sleep timer…'
@@ -69,6 +78,16 @@ function openMenu() {
   if (online.value && props.room.canPowerOff) {
     items.push({ label: props.room.power ? 'Turn off' : 'Turn on', icon: 'power', run: () => setPower(!props.room.power) })
   }
+  props.room.members.forEach((m, i) => {
+    const plays = playsOnConnect[i]
+    if (plays === null) return
+    const label = plays ? 'Stay paused on connect' : 'Play on connect'
+    items.push({
+      label: solo ? label : `${m.name}: ${label.toLowerCase()}`,
+      icon: plays ? 'pause' : 'play',
+      run: () => setPlaysOnConnect(m.id, m.name, !plays),
+    })
+  })
   actionSheet.value = {
     title: props.room.label,
     subtitle: 'Disabled rooms are hidden and never played to',
@@ -116,7 +135,7 @@ function openMenu() {
           type="button"
           class="grid size-11 place-items-center rounded-full text-neutral-300 active:bg-neutral-700"
           :aria-label="`More options for ${props.room.label}`"
-          @click="openMenu"
+          @click="void openMenu()"
         >
           <Icon name="more" class="size-6" />
         </button>
