@@ -66,10 +66,20 @@ function setPlaysOnConnect(id: string, name: string, play: boolean) {
   )
 }
 
+function setPortable(id: string, name: string, portable: boolean) {
+  report(
+    actions.setPortable(id, portable),
+    portable ? `${name} will leave its group after 20 min idle` : `${name} will stay in its group`,
+  )
+}
+
 async function openMenu() {
   const solo = props.room.members.length === 1
   // Unreadable means the item is left out rather than shown in a state that might be wrong
-  const playsOnConnect = await Promise.all(props.room.members.map((m) => actions.playsOnConnect(m.id).catch(() => null)))
+  const [playsOnConnect, portable] = await Promise.all([
+    Promise.all(props.room.members.map((m) => actions.playsOnConnect(m.id).catch(() => null))),
+    Promise.all(props.room.members.map((m) => actions.isPortable(m.id).catch(() => null))),
+  ])
   const items: SheetAction[] = []
   if (online.value && props.room.power) {
     const label = sleepMinutes.value ? `Sleep timer · ${sleepMinutes.value} min` : 'Sleep timer…'
@@ -86,6 +96,16 @@ async function openMenu() {
       label: solo ? label : `${m.name}: ${label.toLowerCase()}`,
       icon: plays ? 'pause' : 'play',
       run: () => setPlaysOnConnect(m.id, m.name, !plays),
+    })
+  })
+  props.room.members.forEach((m, i) => {
+    const isPortable = portable[i]
+    if (isPortable === null) return
+    const label = isPortable ? 'Stay in groups when idle' : 'Leave groups when idle'
+    items.push({
+      label: solo ? label : `${m.name}: ${label.toLowerCase()}`,
+      icon: 'link',
+      run: () => setPortable(m.id, m.name, !isPortable),
     })
   })
   actionSheet.value = {

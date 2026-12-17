@@ -24,6 +24,8 @@ const PLAYER_KEY = 'squire.playerId'
 // Kept on the server as a player pref so a disabled player stays disabled on every device
 const DISABLED_PREF = 'plugin.squire:disabled'
 const DISABLED_POLL_MS = 30_000
+// Read by the Squire LMS plugin, which takes a portable player out of its sync group once it has been idle
+const PORTABLE_PREF = 'plugin.squire:portable'
 
 export interface RoomMember {
   id: string
@@ -588,6 +590,13 @@ function usePlayerStore() {
       const r = await lmsQuery<{ _p2: string | null }>(playerId, ['playerpref', 'powerOnResume', '?'])
       await lmsCommand(playerId, ['playerpref', 'powerOnResume', withPlayOnPowerOn(r._p2 ?? '', play)])
     },
+    async isPortable(playerId: string): Promise<boolean> {
+      const r = await lmsQuery<{ _p2: string | null }>(playerId, ['playerpref', PORTABLE_PREF, '?'])
+      return r._p2 === '1'
+    },
+    async setPortable(playerId: string, portable: boolean) {
+      await lmsCommand(playerId, ['playerpref', PORTABLE_PREF, portable ? 1 : 0])
+    },
     // Sent to every member, so a synced room sleeps or switches off as one whatever LMS's sync prefs say
     setSleep(roomId: string, seconds: number) {
       const ids = memberIds(roomId)
@@ -649,8 +658,10 @@ function usePlayerStore() {
         current[0]
       const anchorRoom = rooms.value.find((r) => r.members.some((m) => m.id === anchor))
       const anchorGroup = anchorRoom?.members.map((m) => m.id) ?? [anchor]
+      // LMS only switches added players on if its sync-power pref says so; a switched-off room stays off
       for (const id of selected.filter((id) => !anchorGroup.includes(id))) {
         await send(anchor, ['sync', id], false)
+        if (anchorRoom?.power) await send(id, ['power', 1], false)
       }
       for (const id of new Set([...current, ...anchorGroup].filter((id) => !selected.includes(id)))) {
         await send(id, ['sync', '-'], false)
