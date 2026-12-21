@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import useFavoritesStore from '@/store/useFavoritesStore'
+import useRatingsStore from '@/store/useRatingsStore'
 import usePodcastStore from '@/store/usePodcastStore'
 import usePlayerStore from '@/store/usePlayerStore'
 import ActionSheet from './components/ActionSheet.vue'
@@ -104,6 +105,7 @@ async function goToLibrary(route: Route) {
 
 const favorites = useFavoritesStore()
 const podcasts = usePodcastStore()
+const ratings = useRatingsStore()
 
 // Plugin menus need a player: a saved one is known at once, otherwise only after the first poll
 watch(getters.menuPlayerId, (id) => void podcasts.actions.refresh(id), { immediate: true })
@@ -112,6 +114,7 @@ onMounted(() => {
   actions.start()
   // Loaded up front so ♥ states are right on whichever screen opens first
   void favorites.actions.refresh()
+  void ratings.actions.detect()
 })
 </script>
 

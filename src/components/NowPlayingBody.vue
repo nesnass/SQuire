@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import usePlayerStore from '@/store/usePlayerStore'
+import useRatingsStore from '@/store/useRatingsStore'
 import { artworkUrl, formatTime, qualityLabel } from '@/lms/format'
 import { fetchLyrics } from '@/lms/info'
 import Icon from './Icon.vue'
 import RoomVolume from './RoomVolume.vue'
 import SkipIcon from './SkipIcon.vue'
+import StarRating from './StarRating.vue'
 import Spinner from './Spinner.vue'
 import type { Route } from './browse/nav'
 import { addToPlaylistAction, usePlayActions } from './browse/playActions'
@@ -107,6 +109,14 @@ onBeforeUnmount(() => {
 const shuffle = computed(() => Boolean(getters.status.value?.['playlist shuffle']))
 const repeat = computed(() => getters.status.value?.['playlist repeat'] ?? 0)
 const { mode, station, previousStation, nextStation, previous, next } = useTransport()
+const ratings = useRatingsStore()
+// Ratings Light rates library tracks only (positive ids), and needs a player to run its command
+const ratingTarget = computed(() => {
+  const id = track.value?.id
+  const playerId = getters.activeId.value
+  if (!ratings.getters.available.value || !id || id < 0 || !playerId || mode.value === 'radio') return null
+  return { playerId, trackId: id, percent: track.value?.rating }
+})
 const canSeek = computed(() => Boolean(getters.status.value?.can_seek))
 const repeatLabel = computed(() => ['Repeat off', 'Repeating track', 'Repeating queue'][repeat.value])
 
@@ -296,6 +306,12 @@ function onTouchEnd(event: TouchEvent) {
           {{ track?.album }}
         </button>
         <p v-else class="truncate text-sm text-neutral-400">{{ track?.album ?? track?.remote_title }}</p>
+        <StarRating
+          v-if="ratingTarget"
+          :player-id="ratingTarget.playerId"
+          :track-id="ratingTarget.trackId"
+          :percent="ratingTarget.percent"
+        />
       </div>
 
       <div v-if="mode === 'radio'" class="flex items-center justify-between gap-2 text-xs text-neutral-400">

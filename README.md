@@ -20,6 +20,16 @@ From source: `pnpm build` writes the skin to `plugin/Squire/HTML/squire`. Copy `
 
 LMS caches `index.html` for up to an hour and a build deletes the assets it names, so restart LMS after `pnpm build` or the skin won't load. `pnpm build:dev` keeps earlier assets, so the cached page still loads until LMS picks up the new one.
 
+## Supported plugins
+
+Squire works with a plain LMS. These plugins add features when installed; without them the features are hidden.
+
+| Plugin | Adds |
+| --- | --- |
+| [Music & Artist Information](https://github.com/michaelherger/lms-plugin-musicartistinfo) | Lyrics in Now Playing, artist biographies and photos, album reviews. |
+| Podcasts (bundled with LMS) | Podcast shows and episodes in the Library, with subscribe and unsubscribe. |
+| [Ratings Light](https://github.com/AF-1/lms-ratingslight) | Star ratings for library tracks in Now Playing. Tap the current rating to clear it. |
+
 To use Squire inside the LyrPlay iOS app, see [docs/lyrplay-bridge.md](docs/lyrplay-bridge.md).
 
 ## Releasing

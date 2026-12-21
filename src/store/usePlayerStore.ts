@@ -5,7 +5,7 @@ import { isStalled, isWaiting, playsOnPowerOn, waitingSince, withPlayOnPowerOn, 
 import { movedIndex } from '@/lms/queue'
 import type { LmsCommand, Player, PlayersResponse, PlayTarget, StatusResponse, SyncGroupsResponse, Track } from '@/lms/types'
 
-const TRACK_TAGS = 'tags:acdelKorsITuxN'
+const TRACK_TAGS = 'tags:acdelKorsITuxNR'
 // Fast while something is playing, being watched or just changed; slow otherwise, to spare a phone's battery
 const POLL_FAST_MS = 2000
 const POLL_IDLE_MS = 8000

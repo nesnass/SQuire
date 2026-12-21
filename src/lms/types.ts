@@ -41,6 +41,8 @@ export interface Track {
   remote?: number
   // For a stream, the station's name; `title` is then the show or song
   remote_title?: string
+  // 0–100 (tag `R`); absent when unrated
+  rating?: number | string
   'playlist index': number
 }
 
