@@ -1,0 +1,49 @@
+name: LyrPlay contract
+
+# Checks LyrPlay's newest release, betas included, for what Squire's bridge relies on, and opens an issue
+# when something has gone
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch the newest LyrPlay release
+        id: release
+        run: |
+          tag=$(gh release list -R mtxmiller/LyrPlay -L 1 --json tagName -q '.[0].tagName')
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          git clone -q --depth 1 --branch "$tag" https://github.com/mtxmiller/LyrPlay "$RUNNER_TEMP/lyrplay"
+      - name: Check the contract
+        # bash, not the default shell, so pipefail keeps the check's exit status through tee
+        shell: bash
+        run: node scripts/lyrplay-contract.ts "$RUNNER_TEMP/lyrplay" | tee "$RUNNER_TEMP/report.md"
+      - name: Open an issue
+        if: failure()
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          [ -n "$TAG" ] && [ -s "$RUNNER_TEMP/report.md" ] || exit 0
+          title="LyrPlay $TAG may break Squire"
+          if gh issue list --state all --search "in:title \"$title\"" --json number -q '.[].number' | grep -q .; then exit 0; fi
+          {
+            echo "Checked [LyrPlay $TAG](https://github.com/mtxmiller/LyrPlay/releases/tag/$TAG) against [docs/lyrplay-bridge.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/docs/lyrplay-bridge.md)."
+            echo
+            cat "$RUNNER_TEMP/report.md"
+            echo
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > "$RUNNER_TEMP/issue.md"
+          gh issue create --title "$title" --body-file "$RUNNER_TEMP/issue.md"
