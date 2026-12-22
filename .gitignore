@@ -2,3 +2,5 @@ node_modules
 plugin/Squire/HTML/squire
 **/.DS_Store
 dist
+library-report
+tags-backup-*.jsonl
