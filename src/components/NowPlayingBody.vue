@@ -68,7 +68,6 @@ function exitCoverView() {
 function showBar() {
   coverBar.value = true
   clearTimeout(barTimer)
-  clearInterval(streamTimer)
   barTimer = setTimeout(() => (coverBar.value = false), BAR_HIDE_MS)
 }
 
@@ -104,6 +103,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', onCoverKey, { capture: true })
   document.removeEventListener('visibilitychange', updateWakeLock)
   clearTimeout(barTimer)
+  clearInterval(streamTimer)
   void wakeLock?.release()
 })
 const shuffle = computed(() => Boolean(getters.status.value?.['playlist shuffle']))
