@@ -5,7 +5,7 @@
   <name>Squire</name>
   <description>A mobile-first web skin</description>
   <creator>Richard Nesnass</creator>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
   <defaultState>enabled</defaultState>
   <type>2</type>
   <targetApplication>
