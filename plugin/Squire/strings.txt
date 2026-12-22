@@ -1,0 +1,11 @@
+PLUGIN_SQUIRE
+	EN	Squire
+
+PLUGIN_SQUIRE_LYRPLAY
+	EN	LyrPlay
+
+PLUGIN_SQUIRE_LYRPLAY_DESC
+	EN	LyrPlay always opens Material Skin. With this on, it opens Squire instead. Browsers still get Material at /material/. Squire is not supported by LyrPlay: report problems at github.com/nesnass/SQuire/issues.
+
+PLUGIN_SQUIRE_LYRPLAY_LABEL
+	EN	Open Squire in LyrPlay

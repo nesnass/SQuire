@@ -30,7 +30,15 @@ Squire works with a plain LMS. These plugins add features when installed; withou
 | Podcasts (bundled with LMS) | Podcast shows and episodes in the Library, with subscribe and unsubscribe. |
 | [Ratings Light](https://github.com/AF-1/lms-ratingslight) | Star ratings for library tracks in Now Playing. Tap the current rating to clear it. |
 
-To use Squire inside the LyrPlay iOS app, see [docs/lyrplay-bridge.md](docs/lyrplay-bridge.md).
+## Using Squire in LyrPlay
+
+[LyrPlay](https://github.com/mtxmiller/LyrPlay) is an iOS app that makes your phone an LMS player, with Material Skin as its interface. To show Squire in it instead, install the Squire plugin, then in LMS go to Settings → Advanced → Squire and turn on **Open Squire in LyrPlay**. LyrPlay needs no changes.
+
+With it on, LyrPlay's page at `/material/` redirects to Squire. Browsers still get Material: their `/material/` redirects to `/material/index.html`, the same page.
+
+Squire is not supported by LyrPlay. Report problems with Squire in LyrPlay [here](https://github.com/nesnass/SQuire/issues), not on LyrPlay's tracker.
+
+How Squire talks to LyrPlay is described in [docs/lyrplay-bridge.md](docs/lyrplay-bridge.md).
 
 ## Releasing
 

@@ -1,0 +1,8 @@
+[% PROCESS settings/header.html %]
+
+	[% WRAPPER setting title="PLUGIN_SQUIRE_LYRPLAY" desc="PLUGIN_SQUIRE_LYRPLAY_DESC" %]
+		<input type="checkbox" name="pref_lyrplay" id="pref_lyrplay" value="1" [% IF prefs.pref_lyrplay %]checked="checked"[% END %]>
+		<label for="pref_lyrplay">[% "PLUGIN_SQUIRE_LYRPLAY_LABEL" | string %]</label>
+	[% END %]
+
+[% PROCESS settings/footer.html %]
