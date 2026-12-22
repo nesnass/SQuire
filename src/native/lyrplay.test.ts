@@ -21,6 +21,13 @@ describe('parseHostParams', () => {
     expect(parseHostParams(LYRPLAY_FOCUS).focusPlayer).toBe('iPhone')
     expect(parseHostParams('?player=iPhone').focusPlayer).toBeUndefined()
   })
+  it('accepts only lmsstream: settings URLs', () => {
+    expect(parseHostParams('?appSettings=javascript:alert(1)').settings).toBeUndefined()
+    expect(parseHostParams('?appSettings=https://example.com').settings).toBeUndefined()
+    expect(parseHostParams('?appSettings=lmsstream://settings&appSettings=javascript:alert(1)').settings?.url).toBe(
+      'lmsstream://settings',
+    )
+  })
   it('ignores bridge values other than w', () => {
     expect(parseHostParams('?nativePlayer=3').native).toBe(false)
   })

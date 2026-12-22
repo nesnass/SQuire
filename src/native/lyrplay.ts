@@ -20,7 +20,9 @@ export interface HostParams {
 
 export function parseHostParams(search: string): HostParams {
   const q = new URLSearchParams(search)
-  const settingsUrl = q.get('appSettings')
+  // Navigated to when tapped, so only LyrPlay's own scheme: a crafted link could otherwise pass javascript:
+  const raw = q.get('appSettings')
+  const settingsUrl = raw && /^lmsstream:/i.test(raw) ? raw : null
   return {
     native: q.get('nativePlayer') === 'w',
     connectionStatus: q.get('nativeConnectionStatus') === 'w',

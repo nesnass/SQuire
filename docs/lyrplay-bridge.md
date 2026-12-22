@@ -25,7 +25,7 @@ With iOS Player Focus on, it adds `player=<LyrPlay's name>&single`.
 |---|---|
 | `nativePlayer=w` | Installs the bridge below |
 | `nativeConnectionStatus=w` | Sends connection messages |
-| `appSettings` | Shows a settings button on Rooms that navigates to the URL; LyrPlay intercepts it |
+| `appSettings` | Shows a settings button on Rooms that navigates to the URL; LyrPlay intercepts it. Only `lmsstream:` URLs are accepted |
 | `appSettingsName` | Labels that button (default "App settings"); Material's param, which LyrPlay doesn't send |
 | `player` + `single` | Shows only that player's room and keeps it selected |
 | `topPad` | Ignored; LyrPlay also sets `--top-pad`, which Squire uses |
