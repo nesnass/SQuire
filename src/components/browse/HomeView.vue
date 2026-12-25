@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { t } from '@/i18n'
 import { fetchAlbums } from '@/lms/library'
+import { libraryViewId } from '@/lms/libraryView'
 import useFavoritesStore from '@/store/useFavoritesStore'
 import Icon from '../Icon.vue'
+import { settingsOpen } from '../overlays'
 import AlbumTile from './AlbumTile.vue'
 import FavoriteRow from './FavoriteRow.vue'
+import LibrarySwitch from './LibrarySwitch.vue'
 import PodcastEpisodeLists from './PodcastEpisodeLists.vue'
 import { useNav } from './nav'
 import { usePaged } from './usePaged'
@@ -16,8 +20,8 @@ const RECENT = 20
 const FAVORITES_SHOWN = 8
 const RECENT_KEY = 'squire.homeRecent'
 const recentOptions: { id: Recent; label: string }[] = [
-  { id: 'added', label: 'Recently added' },
-  { id: 'played', label: 'Recently played' },
+  { id: 'added', label: t('home.recentlyAdded') },
+  { id: 'played', label: t('home.recentlyPlayed') },
 ]
 
 function readSavedRecent(): Recent {
@@ -49,6 +53,8 @@ watch(recentChoice, (choice) => {
   if (choice === 'played' || recentLists.added.count.value === null) recentLists[choice].reset()
 })
 
+watch(libraryViewId, () => Object.values(recentLists).forEach((list) => list.reset()))
+
 onMounted(() => {
   void favorites.actions.refresh()
   recent().reset()
@@ -57,18 +63,32 @@ onMounted(() => {
 
 <template>
   <section class="pb-6" aria-labelledby="home-title">
-    <h1 id="home-title" class="px-4 pt-4 text-3xl font-bold">Home</h1>
+    <header class="flex items-center justify-between gap-2 px-4 pt-4">
+      <h1 id="home-title" class="text-3xl font-bold">{{ t('tabs.home') }}</h1>
+      <div class="flex min-w-0 items-center">
+        <LibrarySwitch />
+        <button
+          type="button"
+          class="grid size-11 shrink-0 place-items-center rounded-full text-neutral-300 active:bg-neutral-800"
+          :aria-label="t('settings.title')"
+          @click="settingsOpen = true"
+        >
+          <Icon name="settings" class="size-6" />
+        </button>
+      </div>
+    </header>
 
     <section aria-labelledby="home-favorites" class="pt-5">
       <div class="flex items-center justify-between pr-2 pb-2 pl-4">
-        <h2 id="home-favorites" class="text-lg font-semibold">Favourites</h2>
+        <h2 id="home-favorites" class="text-lg font-semibold">{{ t('home.favourites') }}</h2>
         <button
           v-if="favorites.getters.items.value.length > FAVORITES_SHOWN"
           type="button"
           class="min-h-11 rounded-full px-3 text-sm font-medium text-accent active:bg-neutral-900"
-          @click="nav.push({ kind: 'favorites', id: '', name: 'Favourites' })"
+          :aria-label="t('home.showAllFavourites')"
+          @click="nav.push({ kind: 'favorites', id: '', name: t('home.favourites') })"
         >
-          Show all <span class="sr-only">favourites</span>
+          {{ t('home.showAll') }}
         </button>
       </div>
       <!-- A shelf like Albums below, so both rows have the same size of cover -->
@@ -77,15 +97,15 @@ onMounted(() => {
       </ul>
       <p v-else-if="favorites.getters.loaded.value" class="mx-4 mt-2 flex items-center gap-3 rounded-2xl bg-neutral-900 p-4 text-sm text-neutral-400">
         <Icon name="heartOutline" class="size-6 shrink-0" />
-        Tap the heart on an album, artist or playlist to keep it here.
+        {{ t('home.noFavourites') }}
       </p>
     </section>
 
     <PodcastEpisodeLists />
 
     <section aria-labelledby="home-recent" class="pt-6">
-      <h2 id="home-recent" class="px-4 pb-2 text-lg font-semibold">Albums</h2>
-      <div class="flex gap-2 px-4 pb-3" role="group" aria-label="Show albums">
+      <h2 id="home-recent" class="px-4 pb-2 text-lg font-semibold">{{ t('home.albums') }}</h2>
+      <div class="flex gap-2 px-4 pb-3" role="group" :aria-label="t('home.showAlbums')">
         <button
           v-for="o in recentOptions"
           :key="o.id"
@@ -105,7 +125,7 @@ onMounted(() => {
         </li>
       </ul>
       <p v-else-if="recent().done.value" class="px-4 text-sm text-neutral-400">
-        {{ recentChoice === 'played' ? 'Albums you play will show up here.' : 'No albums yet.' }}
+        {{ recentChoice === 'played' ? t('home.nonePlayed') : t('home.noAlbums') }}
       </p>
     </section>
   </section>

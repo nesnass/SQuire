@@ -1,4 +1,5 @@
 import { inject } from 'vue'
+import { t, type MessageKey } from '@/i18n'
 import { coverUrl, favoriteKind } from '@/lms/format'
 import { fetchTracks } from '@/lms/library'
 import type { Album, LibraryTrack, Playlist, PlayTarget } from '@/lms/types'
@@ -16,11 +17,11 @@ import { NAV } from './nav'
 
 type Mode = 'load' | 'insert' | 'add'
 
-const DONE: Record<Mode, string> = {
-  load: 'Playing on',
-  insert: 'Playing next on',
-  add: 'Added to queue on',
-}
+const DONE = {
+  load: 'play.playingOn',
+  insert: 'play.playingNextOn',
+  add: 'play.addedToQueue',
+} as const satisfies Record<Mode, MessageKey>
 
 export function usePlayActions() {
   const { getters, actions } = usePlayerStore()
@@ -29,31 +30,31 @@ export function usePlayActions() {
 
   async function play(mode: Mode, target: PlayTarget, opts?: { playIndex?: number; shuffle?: boolean }) {
     const ok = await actions.playItems(mode, target, opts).catch(() => {
-      showToast("Couldn't reach the server")
+      showToast(t('common.noServer'))
       return null
     })
-    if (ok === false) showToast('Pick a room in Rooms first')
-    else if (ok) showToast(`${DONE[mode]} ${getters.activeLabel.value}`)
+    if (ok === false) showToast(t('play.pickRoom'))
+    else if (ok) showToast(t(DONE[mode], { room: getters.activeLabel.value }))
   }
 
   async function toggleFavorite(fav: FavoriteInput) {
     const adding = !favorites.getters.isFavorite(fav.url)
     try {
       await (adding ? favorites.actions.add(fav) : favorites.actions.remove(fav.url))
-      const place = isStation(fav) ? 'Library' : 'favourites'
-      showToast(adding ? `Added to ${place}` : `Removed from ${place}`)
+      if (isStation(fav)) showToast(t(adding ? 'favourites.addedStation' : 'favourites.removedStation'))
+      else showToast(t(adding ? 'favourites.added' : 'favourites.removed'))
     } catch {
-      showToast("Couldn't reach the server")
+      showToast(t('common.noServer'))
       void favorites.actions.refresh()
     }
   }
 
   // Stations are saved as LMS favourites too, but they're presented as part of the Library
   function favoriteAction(fav: FavoriteInput): SheetAction {
-    const place = isStation(fav) ? 'Library' : 'favourites'
+    const station = isStation(fav)
     return favorites.getters.isFavorite(fav.url)
-      ? { label: `Remove from ${place}`, icon: 'heart', run: () => void toggleFavorite(fav) }
-      : { label: `Add to ${place}`, icon: 'heartOutline', run: () => void toggleFavorite(fav) }
+      ? { label: t(station ? 'favourites.removeStation' : 'favourites.remove'), icon: 'heart', run: () => void toggleFavorite(fav) }
+      : { label: t(station ? 'favourites.addStation' : 'favourites.add'), icon: 'heartOutline', run: () => void toggleFavorite(fav) }
   }
 
   function openActions(
@@ -64,9 +65,9 @@ export function usePlayActions() {
     actionSheet.value = {
       ...sheet,
       actions: [
-        { label: 'Play now', icon: 'play', run: () => void play('load', target) },
-        { label: 'Play next', icon: 'playNext', run: () => void play('insert', target) },
-        { label: 'Add to queue', icon: 'addToQueue', run: () => void play('add', target) },
+        { label: t('play.now'), icon: 'play', run: () => void play('load', target) },
+        { label: t('play.next'), icon: 'playNext', run: () => void play('insert', target) },
+        { label: t('play.addToQueue'), icon: 'addToQueue', run: () => void play('add', target) },
         ...(opts.favorite ? [favoriteAction(opts.favorite)] : []),
         ...(opts.extra ?? []),
       ],
@@ -83,7 +84,7 @@ export function usePlayActions() {
     }
     if (nav && albumId && opts.withAlbum !== false) {
       extra.push({
-        label: 'Go to album',
+        label: t('album.goToAlbum'),
         icon: 'album',
         run: () =>
           nav.push({ kind: 'album', album: { id: albumId, album: track.album ?? '', artwork_track_id: track.artwork_track_id } }),
@@ -124,10 +125,10 @@ export function playlistFavorite(playlist: Playlist): FavoriteInput | undefined 
 }
 
 export function addToPlaylistAction(content: PlaylistPickerContent): SheetAction {
-  return { label: 'Add to playlist…', icon: 'playlistAdd', run: () => (playlistPicker.value = content) }
+  return { label: t('playlist.addToMenu'), icon: 'playlistAdd', run: () => (playlistPicker.value = content) }
 }
 
-export async function trackUrls(opts: { albumId?: number; artistId?: number }): Promise<string[]> {
+export async function trackUrls(opts: { albumId?: number; artistId?: number; everyone?: boolean }): Promise<string[]> {
   const { items } = await fetchTracks(0, 2000, opts)
   return items.flatMap((t) => (t.url ? [t.url] : []))
 }

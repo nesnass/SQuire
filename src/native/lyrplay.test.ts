@@ -10,7 +10,7 @@ describe('parseHostParams', () => {
     expect(parseHostParams(LYRPLAY)).toEqual({
       native: true,
       connectionStatus: true,
-      settings: { url: 'lmsstream://settings', name: 'App settings' },
+      settings: { url: 'lmsstream://settings', name: undefined },
       focusPlayer: undefined,
     })
   })

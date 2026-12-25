@@ -23,3 +23,21 @@ export function duplicateIndices(ids: (string | number)[]): number[] {
   ids.forEach((id, i) => (seen.has(id) ? repeats.unshift(i) : seen.add(id)))
   return repeats
 }
+
+// Single moves, in order, that put the chosen rows straight after the playing one, keeping their order.
+// The playing row itself stays where it is
+export function playNextMoves(current: number, indices: number[]): [from: number, to: number][] {
+  const moves: [number, number][] = []
+  let playing = current
+  let rows = indices.filter((i) => i !== current).sort((a, b) => a - b)
+  rows.forEach((_, k) => {
+    const from = rows[k]
+    // Taking a row from before the playing one shifts that one up
+    const to = playing + k + (from > playing ? 1 : 0)
+    if (from === to) return
+    moves.push([from, to])
+    playing = movedIndex(playing, from, to)
+    rows = rows.map((i) => movedIndex(i, from, to))
+  })
+  return moves
+}

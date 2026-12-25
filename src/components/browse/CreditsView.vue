@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { t } from '@/i18n'
 import type { CreditRole } from '@/lms/credits'
 import { fetchTracks } from '@/lms/library'
 import type { LibraryTrack } from '@/lms/types'
@@ -28,7 +29,7 @@ const albums = computed(() => {
 })
 // Played as an explicit list: these are the tracks with this credit, not everything under the name
 const target = computed(() => ({ track_id: tracks.items.value.map((t) => t.id).join(',') }))
-const roleLabel = computed(() => (props.role === 'composers' ? 'Composer' : 'On other albums'))
+const roleLabel = computed(() => (props.role === 'composers' ? t('artist.composer') : t('artist.onOtherAlbums')))
 
 onMounted(() => {
   tracks.reset()
@@ -42,19 +43,19 @@ onMounted(() => {
     <header class="px-4 pt-2">
       <h1 ref="heading" tabindex="-1" class="text-3xl font-bold outline-none">{{ props.name }}</h1>
       <p class="text-sm text-neutral-400">
-        {{ roleLabel }}<template v-if="tracks.count.value !== null"> · {{ tracks.count.value }} {{ tracks.count.value === 1 ? 'track' : 'tracks' }}</template>
+        {{ roleLabel }}<template v-if="tracks.count.value !== null"> · {{ t('count.tracks', { count: tracks.count.value }) }}</template>
       </p>
     </header>
 
     <PlayBar
       v-if="tracks.items.value.length"
       :target="target"
-      :more-label="`More for ${props.name}`"
+      :more-label="t('common.moreFor', { name: props.name })"
       @more="openActions(target, { title: props.name, subtitle: roleLabel })"
     />
 
-    <section v-for="(g, gi) in albums" :key="`${gi}:${g.album}`" :aria-label="g.album || 'No album'">
-      <h2 class="px-4 pt-3 pb-1 text-sm font-semibold text-neutral-300">{{ g.album || 'No album' }}</h2>
+    <section v-for="(g, gi) in albums" :key="`${gi}:${g.album}`" :aria-label="g.album || t('album.none')">
+      <h2 class="px-4 pt-3 pb-1 text-sm font-semibold text-neutral-300">{{ g.album || t('album.none') }}</h2>
       <ul>
         <li v-for="t in g.tracks" :key="t.id">
           <TrackRow :track="t" @play="play('load', { track_id: t.id })" @more="openTrackActions(t, { withAlbum: true })" />

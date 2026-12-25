@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, shallowRef, watch } from 'vue'
+import { t } from '@/i18n'
 import { lookupDirectory, parsePodcastInput, searchDirectory, type DirectoryShow } from '@/lms/podcastDirectory'
 import usePodcastStore from '@/store/usePodcastStore'
 import Icon from '../Icon.vue'
@@ -36,7 +37,7 @@ async function lookup(text: string) {
     if (parsed.kind === 'term') found = await searchDirectory(parsed.term)
     else if (parsed.kind === 'apple') found = await lookupDirectory(parsed.id)
     // A pasted feed isn't looked up; LMS reads its title once subscribed
-    else found = [{ feedUrl: parsed.url, author: `RSS feed · ${new URL(parsed.url).hostname}` }]
+    else found = [{ feedUrl: parsed.url, author: t('podcast.rss', { host: new URL(parsed.url).hostname }) }]
     if (id !== latest) return
     results.value = found
     error.value = null
@@ -56,9 +57,9 @@ async function subscribe(show: DirectoryShow) {
   busy.value = show.feedUrl
   try {
     const name = await podcasts.actions.subscribe(show.feedUrl, show.name)
-    showToast(`Subscribed to ${name}`)
+    showToast(t('podcast.subscribedTo', { name }))
   } catch {
-    showToast("Couldn't subscribe")
+    showToast(t('podcast.couldntSubscribe'))
   } finally {
     busy.value = null
   }
@@ -74,9 +75,9 @@ onMounted(() => input.value?.focus({ preventScroll: true }))
 
 <template>
   <article class="pb-6">
-    <BackHeader title="Add podcast" />
+    <BackHeader :title="t('podcast.add')" />
     <div class="px-4 pt-2">
-      <h1 class="text-3xl font-bold">Add podcast</h1>
+      <h1 class="text-3xl font-bold">{{ t('podcast.add') }}</h1>
       <div class="relative mt-4">
         <Icon name="search" class="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-neutral-500" />
         <input
@@ -87,20 +88,20 @@ onMounted(() => input.value?.focus({ preventScroll: true }))
           autocomplete="off"
           autocapitalize="off"
           spellcheck="false"
-          placeholder="Search, or paste a link"
-          aria-label="Search podcasts, or paste an Apple Podcasts or RSS link"
+          :placeholder="t('podcast.search')"
+          :aria-label="t('podcast.searchLabel')"
           aria-describedby="podcast-search-hint"
           class="min-h-12 w-full rounded-xl bg-neutral-800 pr-4 pl-10 text-base outline-none placeholder:text-neutral-400 focus:ring-2 focus:ring-accent"
         />
       </div>
       <p id="podcast-search-hint" class="mt-2 text-sm text-neutral-400">
-        Search by name, or paste an Apple Podcasts link or an RSS feed address.
+        {{ t('podcast.searchHint') }}
       </p>
     </div>
 
-    <p v-if="error" role="alert" class="px-4 py-6 text-center text-neutral-400">Search failed: {{ error }}</p>
-    <p v-else-if="loading && !results" class="px-4 py-6 text-center text-neutral-400">Searching…</p>
-    <p v-else-if="results && !results.length" class="px-4 py-6 text-center text-neutral-400">No podcasts found</p>
+    <p v-if="error" role="alert" class="px-4 py-6 text-center text-neutral-400">{{ t('search.failed', { error }) }}</p>
+    <p v-else-if="loading && !results" class="px-4 py-6 text-center text-neutral-400">{{ t('search.searching') }}</p>
+    <p v-else-if="results && !results.length" class="px-4 py-6 text-center text-neutral-400">{{ t('podcast.none') }}</p>
     <ul v-else-if="results" class="pt-4" :aria-busy="loading">
       <li v-for="show in results" :key="show.feedUrl" class="flex items-center gap-3 px-4 py-2">
         <img
@@ -114,27 +115,27 @@ onMounted(() => input.value?.focus({ preventScroll: true }))
           <Icon name="radio" class="size-6" />
         </span>
         <span class="min-w-0 flex-1">
-          <span class="line-clamp-2">{{ podcasts.getters.showForFeed(show.feedUrl)?.name ?? show.name ?? 'Podcast feed' }}</span>
+          <span class="line-clamp-2">{{ podcasts.getters.showForFeed(show.feedUrl)?.name ?? show.name ?? t('podcast.feed') }}</span>
           <span v-if="show.author" class="block truncate text-sm text-neutral-400">{{ show.author }}</span>
         </span>
         <button
           v-if="podcasts.getters.showForFeed(show.feedUrl)"
           type="button"
           class="min-h-10 shrink-0 rounded-full border border-accent px-4 text-sm font-medium text-accent"
-          :aria-label="`Open ${show.name ?? 'podcast'}, subscribed`"
+          :aria-label="t('podcast.openSubscribed', { name: show.name ?? t('podcast.label') })"
           @click="open(show)"
         >
-          Subscribed
+          {{ t('podcast.subscribed') }}
         </button>
         <button
           v-else
           type="button"
           class="min-h-10 shrink-0 rounded-full bg-accent px-4 text-sm font-semibold text-neutral-950 disabled:opacity-50"
           :disabled="busy !== null"
-          :aria-label="`Subscribe to ${show.name ?? 'this feed'}`"
+          :aria-label="t('podcast.subscribeTo', { name: show.name ?? t('podcast.thisFeed') })"
           @click="subscribe(show)"
         >
-          {{ busy === show.feedUrl ? 'Adding…' : 'Subscribe' }}
+          {{ busy === show.feedUrl ? t('common.adding') : t('podcast.subscribe') }}
         </button>
       </li>
     </ul>

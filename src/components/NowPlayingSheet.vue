@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import type { Route } from './browse/nav'
 import BottomSheet from './BottomSheet.vue'
 import NowPlayingBody from './NowPlayingBody.vue'
@@ -7,7 +8,7 @@ const emit = defineEmits<{ close: []; queue: []; outputs: [roomId: string]; go: 
 </script>
 
 <template>
-  <BottomSheet full label="Now playing" @close="emit('close')">
+  <BottomSheet :label="t('nowPlaying.title')" full @close="emit('close')">
     <template #default="{ close }">
       <NowPlayingBody
         closable

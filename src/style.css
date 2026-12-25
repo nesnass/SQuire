@@ -15,6 +15,35 @@
   }
 }
 
+/* The neutral scale runs from text (50) to page (950), so a light theme is the same scale turned over */
+:root {
+  color-scheme: dark;
+}
+:root[data-theme='paper'] {
+  color-scheme: light;
+  --color-accent: #8f4a0b;
+  --color-red-400: #b91c1c;
+  --color-neutral-50: #211a12;
+  --color-neutral-100: #2b231a;
+  --color-neutral-200: #3b3126;
+  --color-neutral-300: #50453a;
+  --color-neutral-400: #675b4e;
+  --color-neutral-500: #857868;
+  --color-neutral-600: #a89a88;
+  --color-neutral-700: #d3c7b5;
+  --color-neutral-800: #e9e0d2;
+  --color-neutral-900: #fdfaf4;
+  --color-neutral-950: #f5efe4;
+}
+/* Stays dark in every theme: the full-screen cover, whose backdrop is the blurred artwork */
+.dark-surface {
+  color: #fafafa;
+  --color-neutral-50: #fafafa;
+  --color-neutral-200: #e5e5e5;
+  --color-neutral-300: #d4d4d4;
+  --color-neutral-950: #0a0a0a;
+}
+
 html,
 body,
 #app {
@@ -28,6 +57,27 @@ body,
   body,
   #app {
     height: 100lvh;
+  }
+  /* A home-screen app on iOS always has white status bar text, so it needs something dark behind it */
+  :root[data-theme='paper'] body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 45;
+    height: env(safe-area-inset-top);
+    background: var(--color-neutral-50);
+  }
+}
+
+/* LyrPlay's status bar text follows the phone, so it's white only when the phone is in dark mode */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='paper'] body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 45;
+    height: var(--top-pad, env(safe-area-inset-top));
+    background: var(--color-neutral-50);
   }
 }
 

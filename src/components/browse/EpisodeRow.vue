@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { t } from '@/i18n'
 import { imageUrl } from '@/lms/format'
 import type { Episode } from '@/lms/menus'
 import Icon from '../Icon.vue'
@@ -28,7 +29,7 @@ const art = computed(() => imageUrl(props.episode.image, 96))
     <button
       type="button"
       class="flex size-12 shrink-0 items-center justify-center text-neutral-400 active:text-neutral-100"
-      :aria-label="`More for ${props.episode.title}`"
+      :aria-label="t('common.moreFor', { name: props.episode.title })"
       @click="openActions(target, { title: props.episode.title, subtitle: props.episode.detail, art })"
     >
       <Icon name="more" class="size-6" />

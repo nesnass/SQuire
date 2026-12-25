@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { duplicateIndices, movedIndex, occurrenceKeys } from './queue'
+import { duplicateIndices, movedIndex, occurrenceKeys, playNextMoves } from './queue'
 
 describe('movedIndex', () => {
   it('follows the current track when it is the one moved', () => {
@@ -31,5 +31,20 @@ describe('duplicateIndices', () => {
   })
   it('is empty when every song is different', () => {
     expect(duplicateIndices([1, 2, 3])).toEqual([])
+  })
+})
+
+describe('playNextMoves', () => {
+  const play = (current: number, indices: number[]) => {
+    const rows = [...'abcdefgh']
+    for (const [from, to] of playNextMoves(current, indices)) rows.splice(to, 0, ...rows.splice(from, 1))
+    return rows.join('')
+  }
+  it('puts rows from both sides after the playing one, in order', () => {
+    expect(play(3, [0, 1, 6])).toBe('cdabgefh')
+    expect(play(0, [7, 5])).toBe('afhbcdeg')
+  })
+  it('leaves the playing row and rows already next where they are', () => {
+    expect(playNextMoves(2, [2, 3, 4])).toEqual([])
   })
 })

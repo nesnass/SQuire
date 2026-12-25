@@ -73,7 +73,7 @@ Missing, in order of how likely each is to send someone back to Material:
 | Sleep timer, power, per-player settings | Low for sleep/power; settings are large | P2.2 (sleep and power only) |
 
 Not planned: folders, plugin apps, a link to Material, server settings, player settings beyond sleep/power,
-library rescans, a light theme. Squire covers what this household uses; add any of these when it's
+library rescans. Squire covers what this household uses; add any of these when it's
 missed.
 
 ## UX and UI
@@ -164,7 +164,7 @@ missed.
 
 | # | Change | Cost |
 |---|---|---|
-| 4.1 | Gestures: edge-swipe back, skip on the mini player, row swipes, long-press menus, swipe between rooms ([LyrPlay #160](https://github.com/mtxmiller/LyrPlay/issues/160)) | 3–4 days, in parts |
+| 4.1 | Gestures: cover and sheet feedback, edge-swipe back, long-press menus, skip on the mini player, swipe to remove ([LyrPlay #160](https://github.com/mtxmiller/LyrPlay/issues/160)) | 3–4 days, in parts |
 | 4.2 | Localisation ([LyrPlay #9](https://github.com/mtxmiller/LyrPlay/issues/9)) | 1–2 days, then translators |
 
 Not planned: Wake-on-LAN ([LyrPlay #38](https://github.com/mtxmiller/LyrPlay/issues/38)). A sleeping server
@@ -419,49 +419,54 @@ Rules for every gesture:
 
 In order, each shippable on its own:
 
-**a. Edge-swipe back (about a day).**
+**a. Finish the gestures there are (about half a day).**
+
+- The cover follows the finger, so a skip can be seen coming and called off. Nothing moves today until release.
+- Pulling the cover down closes now playing on a phone; today only the header does.
+- A quick flick closes a sheet. `BottomSheet` counts distance only (100 px), so a short fast flick springs back.
+
+**b. Edge-swipe back (about a day).** What #160 asks for.
 
 - A drag starting within 20 px of the left edge moves the top `StackView` level with the finger; the level
   under it is already mounted and shows behind. Release past a third of the width, or with enough speed,
   finishes the slide and closes the level through `history.ts`; otherwise it springs back.
-- On only when the page owns the gesture: `host.native` or `(display-mode: standalone)`. In a Safari tab the
-  browser's swipe stays.
+- On only where nothing else owns the edge. LyrPlay's own swipe goes through `history.ts` today and closes the
+  right level, but over a stale snapshot; its author is turning it off in 1.8.3, which leaves none. Two at once
+  would go back twice, so this needs a way to tell the versions apart. Browsers and Android have their own.
+  Check on an iPhone whether a home-screen app does too before turning it on there.
 - Sheets keep their drag-down; the edge swipe doesn't close sheets.
 
-**b. Skip on the mini player (about an hour).** Horizontal swipe skips forward and back, as on the artwork;
-for radio it steps through stations, as `useTransport` already does. Swipe up still opens now playing.
-
-**c. Row swipes (1–2 days).** The row follows the finger and reveals its action underneath, as in iOS Mail;
-past half the width it acts, otherwise springs back. One row open at a time.
-
-- Queue: swipe left removes (`removeFromQueue`), with an Undo toast that puts the track back where it was
-  (`playlist add` then `playlist move` to the old index; LMS has no insert-at-index). ✗
-- Library track and album rows: swipe right is Play next (the `insert` mode in `playActions.ts`).
-- Not in edit mode, where the drag handle owns the row.
-
-**d. Long-press for the ⋯ menu (half a day).** Holding a row or tile for 500 ms opens the same action sheet
+**c. Long-press for the ⋯ menu (half a day).** Holding a row or tile for 500 ms opens the same action sheet
 as its ⋯ button. Movement past 10 px cancels. `-webkit-touch-callout: none` and `user-select: none` on those
 elements so iOS's own menu doesn't appear.
 
-**e. Swipe between rooms in now playing (half a day).** Horizontal swipe on the room name button switches to
-the next or previous visible room, in Rooms order, with a short slide of the name and a toast naming the
-room. Off under Player Focus, where there is one room.
+**d. Skip on the mini player (about an hour, after a).** The text follows the finger, with the cover's distance
+and angle limits. A stray swipe changes the music for everyone in the room, so without that feedback it isn't
+worth having.
 
-Done when: in LyrPlay 1.8.3 and a home-screen app, an edge swipe goes up one level with the level visible
-underneath and a short swipe springs back; the mini player skips; a queue row swipes away and Undo brings it
-back; a long press opens the row's menu without iOS's callout; the room name swipes between rooms; vertical
-scrolling still works on every surface that has a gesture; each action is still reachable by tapping.
+**e. Swipe a queue row to remove it (about a day).** Swiping left uncovers a Remove button to tap. A full swipe
+doesn't remove by itself: LMS has no undo and no insert-at-index. Off in edit mode, where the row is a tick box.
+
+Left out:
+
+- Swipe right on library rows for Play next: hidden, starts where the back swipe does, and ⋯ is one tap.
+- Swipe the room name to change room: easy to do unnoticed, and the next tap then plays in the wrong room.
+- Swiping between tabs, for the reasons above.
+
+Done when: a skip can be called off mid-swipe; in LyrPlay an edge swipe goes up exactly one level with the level
+visible underneath and a short swipe springs back; a long press opens the row's menu without iOS's callout;
+vertical scrolling still works on every surface that has a gesture; each action is still reachable by tapping.
 
 ### 4.2 Localisation
 
-Material ships in about 30 languages; Squire is English only, so for many users this is a gap, not an edge.
+Squire has English and a draft Norwegian bokmål. Material has 15 languages besides English.
 
 - Own `t(key, vars)` with a plural form, one JSON file per language in `src/i18n/`; no `vue-i18n`.
-- Language from LMS's `pref language`, falling back to `navigator.language`.
-- About 250 strings across the components, store toasts and `aria-label`s. LMS already localises what it
-  returns (genres, plugin menus).
+- Language from `serverstatus` with `prefs:language`, or the one chosen in Settings for this browser.
+- LMS already localises what it returns (genres, plugin menus).
 - Labels must survive longer text: check the tab bar, Library switcher and room card in German.
-- Translations from the community; LyrPlay's #9 thread has volunteers, and Crowdin's free tier was suggested.
+- Translations come as pull requests adding one file (`src/i18n/TRANSLATING.md`), checked by `languages.test.ts`.
+  LyrPlay's #9 thread has volunteers.
 
 Done when: switching LMS to another language switches Squire on reload, with no English left except data.
 
@@ -470,14 +475,16 @@ Done when: switching LMS to another language switches Squire on reload, with no 
 Built: 1.1–1.6, 2.1–2.4, 2.6, 2.7, 3.1, 3.2, 3.4, 3.6, CI from 3.3, and from 3.5 the release script and
 v0.1.0 on GitHub Releases. Also built outside the plan: lyrics and track info, a decade selector, a letter
 rail, slide transitions, and remove-duplicates for playlists. Wide layout (3.1) starts at 1280 px; content
-grids use container queries so they size to the main column.
+grids use container queries so they size to the main column. Localisation (4.2), alarms, moving music to another
+room, what plays when the queue ends, selecting several songs, keyboard shortcuts and media keys,
+library views, and the Paper light theme are built too. [guide.md](guide.md) describes each for users.
 
 Not done:
 
 - 2.5: needs a Perl handler tested against the live LMS.
 - 3.3: moving `@vue/devtools-api` to `devDependencies` and adding `oxlint`.
 - 3.5: plugin icon.
-- P4.
+- The rest of P4.
 
 ## Open questions
 

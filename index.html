@@ -13,6 +13,14 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Squire</title>
+    <!-- Before the first paint, so a light theme doesn't open with a dark flash; src/theme.ts takes over from here -->
+    <script>
+      try {
+        const theme = localStorage.getItem('squire.theme')
+        const light = theme === 'auto' && matchMedia('(prefers-color-scheme: light)').matches
+        if (theme === 'paper' || light) document.documentElement.dataset.theme = 'paper'
+      } catch {}
+    </script>
   </head>
   <body class="bg-neutral-950 text-neutral-100">
     <div id="app"></div>

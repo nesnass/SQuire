@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { t } from '@/i18n'
 import usePlayerStore, { type Room } from '@/store/usePlayerStore'
 import Icon from './Icon.vue'
 import VolumeSlider from './VolumeSlider.vue'
@@ -26,20 +27,20 @@ function setGroup(value: number) {
   <div v-if="props.room.members.length === 1">
     <VolumeSlider
       :value="props.room.volume"
-      :label="`${props.room.members[0].name} volume`"
+      :label="t('rooms.volume', { room: props.room.members[0].name })"
       :disabled="!props.room.members[0].connected"
       @set="(v) => actions.setVolume(props.room.members[0].id, v)"
     />
   </div>
   <div v-else>
-    <p class="text-xs text-neutral-400">Group volume</p>
+    <p class="text-xs text-neutral-400">{{ t('rooms.groupVolume') }}</p>
     <div class="flex items-center gap-1">
-      <VolumeSlider class="flex-1" :value="props.room.volume" label="Group volume" @set="setGroup" @end="base = null" />
+      <VolumeSlider class="flex-1" :value="props.room.volume" :label="t('rooms.groupVolume')" @set="setGroup" @end="base = null" />
       <button
         type="button"
         class="grid size-11 shrink-0 place-items-center rounded-full text-neutral-300 active:bg-neutral-700"
         :aria-expanded="expanded"
-        :aria-label="expanded ? 'Hide room volumes' : 'Show room volumes'"
+        :aria-label="expanded ? t('rooms.hideVolumes') : t('rooms.showVolumes')"
         @click="expanded = !expanded"
       >
         <Icon :name="expanded ? 'expandLess' : 'expandMore'" class="size-6" />
@@ -51,7 +52,7 @@ function setGroup(value: number) {
         <VolumeSlider
           class="pr-12"
           :value="m.volume"
-          :label="`${m.name} volume`"
+          :label="t('rooms.volume', { room: m.name })"
           :disabled="!m.connected"
           @set="(v) => actions.setVolume(m.id, v)"
         />

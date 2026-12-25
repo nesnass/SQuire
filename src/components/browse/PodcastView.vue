@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { t } from '@/i18n'
 import { imageUrl } from '@/lms/format'
 import { fetchEpisodes } from '@/lms/menus'
 import type { MenuItem } from '@/lms/types'
@@ -30,12 +31,12 @@ function unsubscribe() {
   const url = props.show.url
   if (!url) return
   confirmSheet.value = {
-    title: `Unsubscribe from “${name.value}”?`,
-    message: 'It disappears from your podcasts. You can subscribe again from Add podcast.',
-    confirmLabel: 'Unsubscribe',
+    title: t('podcast.unsubscribeTitle', { name: name.value }),
+    message: t('podcast.unsubscribeMessage'),
+    confirmLabel: t('podcast.unsubscribe'),
     run: async () => {
       await podcasts.actions.unsubscribe(url)
-      showToast(`Unsubscribed from ${name.value}`)
+      showToast(t('podcast.unsubscribed', { name: name.value }))
       nav.pop()
     },
   }
@@ -59,7 +60,7 @@ onMounted(() => {
       />
       <h1 ref="heading" tabindex="-1" class="mt-5 text-2xl font-bold outline-none">{{ name }}</h1>
       <p v-if="episodes.count.value !== null" class="mt-1 text-sm text-neutral-400">
-        Podcast · {{ episodes.count.value }} episodes
+        {{ t('podcast.label') }} · {{ t('count.episodes', { count: episodes.count.value }) }}
       </p>
       <button
         v-if="props.show.url"
@@ -67,11 +68,11 @@ onMounted(() => {
         class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-neutral-800 px-5 text-sm font-medium active:bg-neutral-700"
         @click="unsubscribe"
       >
-        <Icon name="remove" class="size-5" /> Unsubscribe
+        <Icon name="remove" class="size-5" /> {{ t('podcast.unsubscribe') }}
       </button>
     </header>
 
-    <h2 class="px-4 pt-6 pb-1 text-lg font-semibold">Episodes</h2>
+    <h2 class="px-4 pt-6 pb-1 text-lg font-semibold">{{ t('podcast.episodes') }}</h2>
     <ol>
       <li v-for="e in episodes.items.value" :key="e.id"><EpisodeRow :episode="e" /></li>
     </ol>

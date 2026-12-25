@@ -13,7 +13,7 @@ export interface HostParams {
   // nativeConnectionStatus=w: report the server link to mskNative
   connectionStatus: boolean
   // appSettings: a URL the host intercepts to open its own settings
-  settings?: { url: string; name: string }
+  settings?: { url: string; name?: string }
   // player=<name>&single: show and control only this player
   focusPlayer?: string
 }
@@ -26,7 +26,7 @@ export function parseHostParams(search: string): HostParams {
   return {
     native: q.get('nativePlayer') === 'w',
     connectionStatus: q.get('nativeConnectionStatus') === 'w',
-    settings: settingsUrl ? { url: settingsUrl, name: q.get('appSettingsName') || 'App settings' } : undefined,
+    settings: settingsUrl ? { url: settingsUrl, name: q.get('appSettingsName') || undefined } : undefined,
     focusPlayer: q.has('single') ? q.get('player') || undefined : undefined,
   }
 }

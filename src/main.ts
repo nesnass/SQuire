@@ -1,8 +1,10 @@
 import { createApp } from 'vue'
 import App from './App.vue'
+import { loadLanguage } from './i18n'
 import { installHostBridge } from './native/lyrplay'
 import { installDevStorePlugin } from './store/dev-store'
 import './style.css'
+import { installTheme } from './theme'
 
 // Carries settings over from the skin's earlier name; must run before any store reads storage
 try {
@@ -18,4 +20,6 @@ try {
 const app = createApp(App)
 installDevStorePlugin(app)
 installHostBridge()
-app.mount('#app')
+installTheme()
+// Labels are read as components are set up, so the language has to be there first
+void loadLanguage().then(() => app.mount('#app'))

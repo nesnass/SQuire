@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import type { Favorite, LibraryTrack, Track } from './types'
 
 export function coverUrl(coverId: string | undefined, size: number): string | undefined {
@@ -30,9 +31,10 @@ export function formatTime(seconds: number | undefined): string {
 
 export function totalLength(seconds: number): string {
   const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return `${minutes} min`
+  if (minutes < 60) return t('time.minutes', { minutes })
   const rest = minutes % 60
-  return rest ? `${Math.floor(minutes / 60)} h ${rest} min` : `${minutes / 60} h`
+  const hours = Math.floor(minutes / 60)
+  return rest ? t('time.hoursMinutes', { hours, minutes: rest }) : t('time.hours', { hours })
 }
 
 const FORMAT_NAMES: Record<string, string> = {
@@ -109,8 +111,9 @@ export function matchStation(track: Track, stations: Favorite[]): number {
 
 // LMS skips songs a playlist already has, so `added` can be less than `requested`
 export function addedMessage(added: number, requested: number, playlist: string): string {
-  if (added <= 0) return requested === 1 ? `Already in ${playlist}` : `All already in ${playlist}`
-  const songs = added === 1 ? (requested === 1 ? '' : '1 song ') : `${added} songs `
+  if (added <= 0) return t(requested === 1 ? 'playlist.already' : 'playlist.allAlready', { playlist })
+  if (requested === 1) return t('playlist.added', { playlist })
+  const done = t('playlist.addedSongs', { count: added, playlist })
   const skipped = requested - added
-  return `Added ${songs}to ${playlist}${skipped > 0 ? ` · ${skipped} already there` : ''}`
+  return skipped > 0 ? `${done} · ${t('playlist.alreadyThere', { count: skipped })}` : done
 }

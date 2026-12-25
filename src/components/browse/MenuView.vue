@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { t } from '@/i18n'
 import { imageUrl } from '@/lms/format'
 import { fetchFavoriteDetails, fetchMenu } from '@/lms/menus'
 import type { MenuItem } from '@/lms/types'
@@ -93,7 +94,7 @@ onMounted(() => {
             v-if="isPlayable(item)"
             type="button"
             class="flex size-12 shrink-0 items-center justify-center text-neutral-400 active:text-neutral-100"
-            :aria-label="`More for ${label(item)}`"
+            :aria-label="t('common.moreFor', { name: label(item) })"
             @click="more(item)"
           >
             <Icon name="more" class="size-6" />
@@ -102,7 +103,7 @@ onMounted(() => {
         </div>
       </li>
     </ul>
-    <p v-if="items.done.value && !items.items.value.length" class="px-4 py-10 text-center text-neutral-400">Nothing here</p>
+    <p v-if="items.done.value && !items.items.value.length" class="px-4 py-10 text-center text-neutral-400">{{ t('common.nothingHere') }}</p>
     <LoadMore :loading="items.loading.value" :error="items.error.value" :done="items.done.value" @more="items.more" />
   </article>
 </template>

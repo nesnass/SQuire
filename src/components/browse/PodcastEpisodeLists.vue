@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { t } from '@/i18n'
 import { fetchMenu, type Episode } from '@/lms/menus'
 import usePlayerStore from '@/store/usePlayerStore'
 import usePodcastStore from '@/store/usePodcastStore'
@@ -45,7 +46,7 @@ watch(
 <template>
   <!-- The plugin's list names ("Recently played") read as music without the Podcasts heading over them -->
   <section v-if="shelves.length" aria-labelledby="home-podcasts" class="pt-6">
-    <h2 id="home-podcasts" class="px-4 text-lg font-semibold">Podcasts</h2>
+    <h2 id="home-podcasts" class="px-4 text-lg font-semibold">{{ t('home.podcasts') }}</h2>
     <section v-for="shelf in shelves" :key="shelf.id" :aria-labelledby="`shelf-${shelf.id}`" class="pt-2">
       <div class="flex items-center px-4">
         <h3 :id="`shelf-${shelf.id}`" class="flex-1 text-sm font-medium text-neutral-400">{{ shelf.name }}</h3>
@@ -55,7 +56,7 @@ watch(
           class="flex min-h-11 items-center gap-1 text-sm text-accent"
           @click="nav.push({ kind: 'menu', menu: 'podcasts', itemId: shelf.id, title: shelf.name })"
         >
-          See all <Icon name="back" class="size-4 rotate-180" />
+          {{ t('home.seeAll') }} <Icon name="back" class="size-4 rotate-180" />
         </button>
       </div>
       <ul>

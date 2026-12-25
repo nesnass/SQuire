@@ -27,8 +27,21 @@ Squire works with a plain LMS. These plugins add features when installed; withou
 | Plugin | Adds |
 | --- | --- |
 | [Music & Artist Information](https://github.com/michaelherger/lms-plugin-musicartistinfo) | Lyrics in Now Playing, artist biographies and photos, album reviews. |
+| Don't Stop The Music (bundled with LMS) | A choice of what plays when the queue ends, in the queue's ⋯ menu. |
 | Podcasts (bundled with LMS) | Podcast shows and episodes in the Library, with subscribe and unsubscribe. |
 | [Ratings Light](https://github.com/AF-1/lms-ratingslight) | Star ratings for library tracks in Now Playing. Tap the current rating to clear it. |
+
+## Using Squire
+
+[The guide](docs/guide.md) covers every feature and how to set it up, including a library for each person in the house.
+
+## Languages
+
+Squire uses the language LMS is set to, or the one you pick in Home → Settings. English and Norwegian bokmål (a draft) are included. To add yours, translate one file: see [Translating Squire](src/i18n/TRANSLATING.md).
+
+## Keyboard
+
+On a computer, press `?` to see the shortcuts. Home → Settings turns them off, and turns on your keyboard's media keys.
 
 ## Using Squire in LyrPlay
 

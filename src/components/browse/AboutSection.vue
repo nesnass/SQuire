@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
+import { t } from '@/i18n'
 import { imageUrl } from '@/lms/format'
 import { paragraphs } from '@/lms/info'
 import BottomSheet from '../BottomSheet.vue'
@@ -21,10 +22,10 @@ const id = useId()
     <button
       type="button"
       class="-ml-3 min-h-11 rounded-full px-3 text-sm font-semibold text-accent active:bg-neutral-800"
-      :aria-label="`More: ${props.heading}`"
+      :aria-label="`${t('common.more')}: ${props.heading}`"
       @click="open = true"
     >
-      More
+      {{ t('common.more') }}
     </button>
 
     <BottomSheet v-if="open" :label="props.title" @close="open = false">
@@ -36,11 +37,11 @@ const id = useId()
             class="min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold text-accent active:bg-neutral-800"
             @click="close()"
           >
-            Done
+            {{ t('common.done') }}
           </button>
         </div>
       </template>
-      <ul v-if="props.photos?.length" class="flex gap-3 overflow-x-auto px-5 pb-4" aria-label="Photos">
+      <ul v-if="props.photos?.length" class="flex gap-3 overflow-x-auto px-5 pb-4" :aria-label="t('artist.photos')">
         <li v-for="url in props.photos" :key="url" class="shrink-0">
           <img
             :src="imageUrl(url, PHOTO_PX)"

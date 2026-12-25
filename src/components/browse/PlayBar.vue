@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import type { PlayTarget } from '@/lms/types'
 import type { FavoriteInput } from '@/store/useFavoritesStore'
 import Icon from '../Icon.vue'
@@ -24,14 +25,14 @@ function start(shuffle: boolean) {
       class="flex min-h-12 flex-1 items-center md:max-w-48 justify-center gap-2 rounded-full bg-accent font-semibold text-neutral-950 active:opacity-80"
       @click="start(false)"
     >
-      <Icon name="play" class="size-6" /> Play
+      <Icon name="play" class="size-6" /> {{ t('play.play') }}
     </button>
     <button
       type="button"
       class="flex min-h-12 flex-1 items-center md:max-w-48 justify-center gap-2 rounded-full bg-neutral-800 font-semibold active:bg-neutral-700"
       @click="start(true)"
     >
-      <Icon name="shuffle" class="size-5" /> Shuffle
+      <Icon name="shuffle" class="size-5" /> {{ t('play.shuffle') }}
     </button>
     <FavoriteButton :favorite="props.favorite" />
     <button

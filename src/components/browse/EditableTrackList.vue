@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref } from 'vue'
+import { t } from '@/i18n'
 import Icon from '../Icon.vue'
 
 export interface EditableRow {
@@ -10,8 +11,8 @@ export interface EditableRow {
   art?: string
 }
 
-const props = defineProps<{ tracks: EditableRow[] }>()
-const emit = defineEmits<{ remove: [index: number]; move: [from: number, to: number] }>()
+const props = defineProps<{ tracks: EditableRow[]; selected: Set<string> }>()
+const emit = defineEmits<{ remove: [index: number]; move: [from: number, to: number]; toggle: [key: string] }>()
 
 const EDGE_PX = 72
 const MAX_SCROLL_STEP = 14
@@ -84,7 +85,7 @@ function finishDrag(event: PointerEvent) {
 function move(from: number, to: number) {
   const title = props.tracks[from].title
   emit('move', from, to)
-  announcement.value = `Moved ${title} to position ${to + 1}`
+  announcement.value = t('reorder.moved', { title, position: to + 1 })
 }
 
 async function onKey(event: KeyboardEvent, index: number) {
@@ -113,15 +114,17 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
 
 <template>
   <div>
-    <p id="reorder-hint" class="sr-only">Drag to reorder, or press the up and down arrow keys.</p>
+    <p id="reorder-hint" class="sr-only">{{ t('reorder.hint') }}</p>
     <p class="sr-only" aria-live="polite">{{ announcement }}</p>
-    <ol ref="list">
+    <p class="px-4 pb-2 text-sm text-neutral-400">{{ t('select.hint') }}</p>
+    <ol ref="list" class="bg-inherit">
       <li
-        v-for="(t, i) in props.tracks"
-        :key="t.key"
-        class="relative flex items-center bg-neutral-950"
+        v-for="(row, i) in props.tracks"
+        :key="row.key"
+        class="relative flex items-center"
         :class="[
           dragFrom === i ? 'z-10 bg-neutral-800 shadow-xl' : '',
+          dragFrom !== i ? (props.selected.has(row.key) ? 'bg-neutral-800' : 'bg-inherit') : '',
           dragFrom !== null && dragFrom !== i ? 'transition-transform duration-150' : '',
         ]"
         :style="shift(i) ? { transform: `translateY(${shift(i)}px)` } : undefined"
@@ -129,28 +132,37 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
         <button
           type="button"
           class="flex size-12 shrink-0 items-center justify-center text-red-400"
-          :aria-label="`Remove ${t.title}`"
+          :aria-label="t('common.remove', { name: row.title })"
           @click="emit('remove', i)"
         >
           <span class="flex size-6 items-center justify-center rounded-full bg-red-500 text-white" aria-hidden="true">
             <span class="h-0.5 w-3 rounded bg-white" />
           </span>
         </button>
-        <img
-          :src="t.art"
-          alt=""
-          loading="lazy"
-          class="size-11 shrink-0 rounded bg-neutral-800 object-cover"
-        />
-        <span class="min-w-0 flex-1 px-3 py-1.5">
-          <span class="block truncate">{{ t.title }}</span>
-          <span class="block truncate text-sm text-neutral-400">{{ t.subtitle }}</span>
-        </span>
+        <button
+          type="button"
+          role="checkbox"
+          class="flex min-w-0 flex-1 items-center text-left"
+          :aria-checked="props.selected.has(row.key)"
+          :aria-label="t('select.song', { title: row.title })"
+          @click="emit('toggle', row.key)"
+        >
+          <span class="relative size-11 shrink-0 overflow-hidden rounded bg-neutral-800">
+            <img v-if="row.art" :src="row.art" alt="" loading="lazy" class="size-full object-cover" />
+            <span v-if="props.selected.has(row.key)" class="absolute inset-0 grid place-items-center bg-accent text-neutral-950">
+              <Icon name="check" class="size-6" />
+            </span>
+          </span>
+          <span class="min-w-0 flex-1 px-3 py-1.5">
+            <span class="block truncate">{{ row.title }}</span>
+            <span class="block truncate text-sm text-neutral-400">{{ row.subtitle }}</span>
+          </span>
+        </button>
         <button
           type="button"
           class="flex size-12 shrink-0 cursor-grab touch-none items-center justify-center text-neutral-500 active:cursor-grabbing"
-          :data-handle="t.key"
-          :aria-label="`Reorder ${t.title}, position ${i + 1} of ${props.tracks.length}`"
+          :data-handle="row.key"
+          :aria-label="t('reorder.handle', { title: row.title, position: i + 1, total: props.tracks.length })"
           aria-describedby="reorder-hint"
           @pointerdown="onPointerDown($event, i)"
           @pointermove="onPointerMove"

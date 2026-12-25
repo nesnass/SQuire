@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { t } from '@/i18n'
 
 const props = defineProps<{ loading: boolean; error: string | null; done: boolean }>()
 const emit = defineEmits<{ more: [] }>()
@@ -34,11 +35,11 @@ watch(
 <template>
   <div ref="sentinel" class="flex min-h-16 items-center justify-center py-4 text-sm text-neutral-400">
     <p v-if="props.error" class="flex items-center gap-3">
-      Couldn't load more
+      {{ t('common.couldntLoadMore') }}
       <button type="button" class="min-h-11 rounded-full bg-neutral-800 px-4 text-neutral-100" @click="emit('more')">
-        Retry
+        {{ t('common.retry') }}
       </button>
     </p>
-    <p v-else-if="props.loading">Loading…</p>
+    <p v-else-if="props.loading">{{ t('common.loading') }}</p>
   </div>
 </template>

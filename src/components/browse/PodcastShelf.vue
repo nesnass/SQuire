@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { imageUrl } from '@/lms/format'
 import usePodcastStore from '@/store/usePodcastStore'
 import Icon from '../Icon.vue'
@@ -31,7 +32,7 @@ const podcasts = usePodcastStore()
         >
           <Icon name="playlistAdd" class="size-10" />
         </span>
-        <span class="mt-2 block text-sm font-medium text-accent">Add podcast</span>
+        <span class="mt-2 block text-sm font-medium text-accent">{{ t('podcast.add') }}</span>
       </button>
     </li>
   </ul>

@@ -12,6 +12,10 @@ export function popSheet(id: symbol): void {
   if (i >= 0) stack.splice(i, 1)
 }
 
+export function anySheetOpen(): boolean {
+  return stack.length > 0
+}
+
 export function isTopSheet(id: symbol): boolean {
   return stack[stack.length - 1] === id
 }

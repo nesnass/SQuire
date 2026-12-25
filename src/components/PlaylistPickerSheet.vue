@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
+import { t } from '@/i18n'
 import { addToPlaylist, createPlaylist, fetchPlaylists } from '@/lms/library'
 import type { Playlist } from '@/lms/types'
 import BottomSheet from './BottomSheet.vue'
@@ -52,7 +53,7 @@ async function save(target: Destination | { name: string }, close: () => void) {
     // Songs are resolved first so a failure can't leave an empty new playlist behind
     const urls = await props.content.urls()
     if (!urls.length) {
-      showToast('Nothing to add')
+      showToast(t('playlist.nothingToAdd'))
       return
     }
     const { id, name } = 'id' in target ? target : await findOrCreate(target.name)
@@ -61,7 +62,7 @@ async function save(target: Destination | { name: string }, close: () => void) {
     showToast(addedMessage(added, urls.length, name))
     close()
   } catch {
-    showToast("Couldn't update the playlist")
+    showToast(t('playlist.couldntUpdate'))
   } finally {
     busy.value = false
     chosenId.value = null
@@ -70,12 +71,12 @@ async function save(target: Destination | { name: string }, close: () => void) {
 </script>
 
 <template>
-  <BottomSheet label="Add to playlist" @close="emit('close')">
+  <BottomSheet :label="t('playlist.addTo')" @close="emit('close')">
     <template #header>
       <div class="flex items-center gap-3 border-b border-neutral-800 px-5 pt-3 pb-4">
         <img v-if="props.content.art" :src="props.content.art" alt="" class="size-12 rounded bg-neutral-800 object-cover" />
         <div class="min-w-0">
-          <p class="text-sm text-neutral-400">Add to playlist</p>
+          <p class="text-sm text-neutral-400">{{ t('playlist.addTo') }}</p>
           <p class="truncate font-semibold">{{ props.content.title }}</p>
         </div>
       </div>
@@ -89,8 +90,8 @@ async function save(target: Destination | { name: string }, close: () => void) {
             type="text"
             enterkeyhint="done"
             maxlength="100"
-            placeholder="Playlist name"
-            aria-label="New playlist name"
+            :placeholder="t('playlist.name')"
+            :aria-label="t('playlist.newName')"
             class="min-h-12 min-w-0 flex-1 rounded-xl bg-neutral-800 px-4 text-base outline-none focus:ring-2 focus:ring-accent"
           />
           <button
@@ -98,7 +99,7 @@ async function save(target: Destination | { name: string }, close: () => void) {
             class="min-h-12 rounded-xl bg-accent px-4 font-semibold text-neutral-950 disabled:opacity-40"
             :disabled="!newName.trim() || busy"
           >
-            Create
+            {{ t('playlist.create') }}
           </button>
         </form>
         <button
@@ -110,11 +111,11 @@ async function save(target: Destination | { name: string }, close: () => void) {
           <span class="flex size-10 items-center justify-center rounded-lg bg-neutral-800">
             <Icon name="playlistAdd" class="size-6" />
           </span>
-          New playlist…
+          {{ t('playlist.new') }}
         </button>
 
-        <p v-if="loadError" class="px-5 py-4 text-sm text-neutral-400">Couldn't load your playlists</p>
-        <p v-else-if="!playlists" class="px-5 py-4 text-sm text-neutral-400">Loading…</p>
+        <p v-if="loadError" class="px-5 py-4 text-sm text-neutral-400">{{ t('playlist.couldntLoad') }}</p>
+        <p v-else-if="!playlists" class="px-5 py-4 text-sm text-neutral-400">{{ t('common.loading') }}</p>
         <ul v-else>
           <li v-for="p in playlists" :key="p.id">
             <button
@@ -132,7 +133,7 @@ async function save(target: Destination | { name: string }, close: () => void) {
                 <Icon :name="chosenId === p.id ? 'check' : 'queue'" class="size-6" />
               </span>
               <span class="min-w-0 flex-1 truncate">{{ p.playlist }}</span>
-              <span v-if="chosenId === p.id" class="shrink-0 text-sm font-normal text-neutral-400">Adding…</span>
+              <span v-if="chosenId === p.id" class="shrink-0 text-sm font-normal text-neutral-400">{{ t('common.adding') }}</span>
             </button>
           </li>
         </ul>

@@ -100,6 +100,7 @@ describe('addedMessage', () => {
   it('reports skipped duplicates', () => {
     expect(addedMessage(1, 1, 'Mix')).toBe('Added to Mix')
     expect(addedMessage(0, 1, 'Mix')).toBe('Already in Mix')
+    expect(addedMessage(1, 3, 'Mix')).toBe('Added 1 song to Mix · 2 already there')
     expect(addedMessage(12, 12, 'Mix')).toBe('Added 12 songs to Mix')
     expect(addedMessage(10, 12, 'Mix')).toBe('Added 10 songs to Mix · 2 already there')
     expect(addedMessage(0, 12, 'Mix')).toBe('All already in Mix')

@@ -25,7 +25,7 @@ function choose(action: SheetAction, close: () => void) {
     </template>
     <template #default="{ close }">
       <ul class="py-2">
-        <li v-for="action in props.content.actions" :key="action.label">
+        <li v-for="(action, i) in props.content.actions" :key="i">
           <button
             type="button"
             class="flex min-h-13 w-full items-center gap-4 px-5 text-left active:bg-neutral-800"

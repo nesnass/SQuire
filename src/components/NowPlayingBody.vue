@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { t } from '@/i18n'
 import usePlayerStore from '@/store/usePlayerStore'
 import useRatingsStore from '@/store/useRatingsStore'
 import { artworkUrl, formatTime, qualityLabel } from '@/lms/format'
@@ -12,6 +13,8 @@ import Spinner from './Spinner.vue'
 import type { Route } from './browse/nav'
 import { addToPlaylistAction, usePlayActions } from './browse/playActions'
 import { hostStreamText } from '@/native/lyrplay'
+import { shortcutsOn } from '@/settings'
+import { shortcutFor, takesKey } from './shortcuts'
 import { useTransport } from './useTransport'
 import { actionSheet, type SheetAction } from './overlays'
 
@@ -73,11 +76,11 @@ function showBar() {
 
 // Captured ahead of the sheet's own Escape handler, which would close now playing instead
 function onCoverKey(event: KeyboardEvent) {
-  if (event.target instanceof HTMLInputElement) return
-  if (coverView.value && (event.key === 'Escape' || event.key === 'f' || event.key === 'F')) {
+  const pressed = shortcutsOn.value && shortcutFor(event) === 'cover' && !takesKey(event.target, 'cover')
+  if (coverView.value && (event.key === 'Escape' || pressed)) {
     event.stopImmediatePropagation()
     exitCoverView()
-  } else if (!coverView.value && (event.key === 'f' || event.key === 'F')) enterCoverView()
+  } else if (pressed) enterCoverView()
 }
 document.addEventListener('keydown', onCoverKey, { capture: true })
 
@@ -118,7 +121,7 @@ const ratingTarget = computed(() => {
   return { playerId, trackId: id, percent: track.value?.rating }
 })
 const canSeek = computed(() => Boolean(getters.status.value?.can_seek))
-const repeatLabel = computed(() => ['Repeat off', 'Repeating track', 'Repeating queue'][repeat.value])
+const repeatLabel = computed(() => [t('nowPlaying.repeatOff'), t('nowPlaying.repeatTrack'), t('nowPlaying.repeatQueue')][repeat.value])
 
 // Lyrics take the cover's place: a tap on the cover on a phone, where the controls need their room, or the
 // Lyrics button on wider screens, where a tap on the cover opens cover view. Undefined while looking them up
@@ -136,7 +139,7 @@ watch(
   },
   { immediate: true },
 )
-const lyricsText = computed(() => lyrics.value ?? (lyrics.value === undefined ? 'Looking for lyrics…' : 'No lyrics found for this song'))
+const lyricsText = computed(() => lyrics.value ?? (lyrics.value === undefined ? t('nowPlaying.findingLyrics') : t('nowPlaying.noLyrics')))
 
 const { favoriteAction } = usePlayActions()
 
@@ -154,27 +157,27 @@ const artistRoute = computed<Route | null>(() => {
 })
 
 function openMore() {
-  const t = track.value
-  if (!t?.url) return
-  const url = t.url
-  const art = artworkUrl(t, 96)
+  const song = track.value
+  if (!song?.url) return
+  const url = song.url
+  const art = artworkUrl(song, 96)
   if (mode.value === 'radio') {
     // The queue holds the resolved stream; a saved station is kept under its original link, so act on that
     const saved = station.value
-    const name = saved?.name ?? t.remote_title ?? t.title
-    const fav = saved?.url ? { url: saved.url, title: saved.name, icon: saved.image } : { url, title: name, icon: t.artwork_url }
-    actionSheet.value = { title: name, subtitle: t.title, art, actions: [favoriteAction(fav)] }
+    const name = saved?.name ?? song.remote_title ?? song.title
+    const fav = saved?.url ? { url: saved.url, title: saved.name, icon: saved.image } : { url, title: name, icon: song.artwork_url }
+    actionSheet.value = { title: name, subtitle: song.title, art, actions: [favoriteAction(fav)] }
     return
   }
   const actions: SheetAction[] = [
-    favoriteAction({ url, title: t.title, icon: t.coverid ? `music/${t.coverid}/cover.png` : undefined }),
-    addToPlaylistAction({ title: t.title, subtitle: t.artist, art, urls: async () => [url] }),
+    favoriteAction({ url, title: song.title, icon: song.coverid ? `music/${song.coverid}/cover.png` : undefined }),
+    addToPlaylistAction({ title: song.title, subtitle: song.artist, art, urls: async () => [url] }),
   ]
   const album = albumRoute.value
   const artist = artistRoute.value
-  if (album) actions.push({ label: 'Go to album', icon: 'album', run: () => emit('go', album) })
-  if (artist) actions.push({ label: 'Go to artist', icon: 'person', run: () => emit('go', artist) })
-  actionSheet.value = { title: t.title, subtitle: t.artist, art, actions }
+  if (album) actions.push({ label: t('album.goToAlbum'), icon: 'album', run: () => emit('go', album) })
+  if (artist) actions.push({ label: t('album.goToArtist'), icon: 'person', run: () => emit('go', artist) })
+  actionSheet.value = { title: song.title, subtitle: song.artist, art, actions }
 }
 
 // Holds the dragged position so the ticking clock doesn't pull the thumb back mid-drag
@@ -214,19 +217,19 @@ function onTouchEnd(event: TouchEvent) {
         v-if="props.closable"
         type="button"
         class="grid size-11 place-items-center rounded-full active:bg-neutral-800"
-        aria-label="Close now playing"
+        :aria-label="t('nowPlaying.close')"
         @click="emit('close')"
       >
         <Icon name="expandMore" class="size-8" />
       </button>
       <span v-else class="size-11" aria-hidden="true" />
       <p class="flex-1 truncate text-center text-xs font-medium tracking-wide text-neutral-400 uppercase">
-        Playing on {{ getters.activeLabel.value }}
+        {{ t('nowPlaying.playingOn', { room: getters.activeLabel.value }) }}
       </p>
       <button
         type="button"
         class="grid size-11 place-items-center rounded-full active:bg-neutral-800 disabled:invisible"
-        :aria-label="mode === 'radio' ? 'More for this station' : 'More for this song'"
+        :aria-label="mode === 'radio' ? t('nowPlaying.moreStation') : t('nowPlaying.moreSong')"
         :disabled="!track?.url"
         @click="openMore"
       >
@@ -250,14 +253,14 @@ function onTouchEnd(event: TouchEvent) {
           <!-- A tap anywhere returns to the cover; the hidden button is the same for keyboards and screen readers -->
           <div
             role="region"
-            aria-label="Lyrics"
+            :aria-label="t('nowPlaying.lyrics')"
             class="relative size-full overflow-y-auto overscroll-contain p-6 text-lg leading-relaxed font-semibold whitespace-pre-line"
             :class="lyrics ? 'text-neutral-50' : 'grid place-items-center text-center text-base text-neutral-300'"
             @click="showLyrics = false"
           >
             {{ lyricsText }}
           </div>
-          <button type="button" class="sr-only" @click="showLyrics = false">Show cover</button>
+          <button type="button" class="sr-only" @click="showLyrics = false">{{ t('nowPlaying.showCover') }}</button>
         </template>
         <template v-else>
           <!-- On wide screens the cover opens cover view; on a phone a tap shows the lyrics, when there are some -->
@@ -265,18 +268,18 @@ function onTouchEnd(event: TouchEvent) {
             v-if="art"
             type="button"
             class="hidden size-full md:block md:cursor-zoom-in"
-            aria-label="Show cover full screen"
+            :aria-label="t('nowPlaying.showCoverFull')"
             @click="enterCoverView"
           >
             <img :src="art" alt="" class="size-full object-cover" draggable="false" />
           </button>
-          <button v-if="lyrics" type="button" class="size-full md:hidden" aria-label="Show lyrics" @click="showLyrics = true">
+          <button v-if="lyrics" type="button" class="size-full md:hidden" :aria-label="t('nowPlaying.showLyrics')" @click="showLyrics = true">
             <img v-if="art" :src="art" alt="" class="size-full object-cover" draggable="false" />
           </button>
           <img v-else-if="art" :src="art" alt="" class="size-full object-cover md:hidden" draggable="false" />
           <span
             v-if="lyrics"
-            class="pointer-events-none absolute right-3 bottom-3 grid size-8 place-items-center rounded-full bg-black/60 text-neutral-100 md:hidden"
+            class="pointer-events-none absolute right-3 bottom-3 grid size-8 place-items-center rounded-full bg-black/60 text-white md:hidden"
             aria-hidden="true"
           >
             <Icon name="lyrics" class="size-4" />
@@ -285,12 +288,12 @@ function onTouchEnd(event: TouchEvent) {
       </div>
 
       <div class="min-w-0">
-        <h2 class="truncate text-2xl font-bold">{{ track?.title ?? 'Nothing queued' }}</h2>
+        <h2 class="truncate text-2xl font-bold">{{ track?.title ?? t('nowPlaying.nothingQueued') }}</h2>
         <button
           v-if="artistRoute"
           type="button"
-          class="block max-w-full truncate text-left text-neutral-300 hover:underline active:text-white"
-          :aria-label="`Go to artist ${track?.artist}`"
+          class="block max-w-full truncate text-left text-neutral-300 hover:underline active:text-neutral-50"
+          :aria-label="t('nowPlaying.goToArtist', { artist: track?.artist ?? '' })"
           @click="emit('go', artistRoute)"
         >
           {{ track?.artist }}
@@ -299,8 +302,8 @@ function onTouchEnd(event: TouchEvent) {
         <button
           v-if="albumRoute"
           type="button"
-          class="block max-w-full truncate py-0.5 text-left text-sm text-neutral-400 hover:underline active:text-white"
-          :aria-label="`Go to album ${track?.album}`"
+          class="block max-w-full truncate py-0.5 text-left text-sm text-neutral-400 hover:underline active:text-neutral-50"
+          :aria-label="t('nowPlaying.goToAlbum', { album: track?.album ?? '' })"
           @click="emit('go', albumRoute)"
         >
           {{ track?.album }}
@@ -316,7 +319,7 @@ function onTouchEnd(event: TouchEvent) {
 
       <div v-if="mode === 'radio'" class="flex items-center justify-between gap-2 text-xs text-neutral-400">
         <span class="flex items-center gap-1.5 font-semibold tracking-wide text-accent">
-          <span class="size-2 rounded-full bg-accent" aria-hidden="true" />LIVE
+          <span class="size-2 rounded-full bg-accent" aria-hidden="true" />{{ t('nowPlaying.live') }}
         </span>
         <span class="truncate text-neutral-400">{{ quality }}</span>
       </div>
@@ -329,8 +332,8 @@ function onTouchEnd(event: TouchEvent) {
           step="1"
           :value="position"
           :disabled="!canSeek"
-          aria-label="Seek"
-          :aria-valuetext="`${formatTime(position)} of ${formatTime(getters.duration.value)}`"
+          :aria-label="t('nowPlaying.seek')"
+          :aria-valuetext="t('time.position', { position: formatTime(position), duration: formatTime(getters.duration.value) })"
           @input="onSeekInput"
           @change="onSeek"
         />
@@ -347,7 +350,7 @@ function onTouchEnd(event: TouchEvent) {
           type="button"
           class="grid size-11 place-items-center rounded-full active:bg-neutral-800"
           :class="[shuffle ? 'text-accent' : 'text-neutral-400', { invisible: mode === 'radio' }]"
-          aria-label="Shuffle"
+          :aria-label="t('play.shuffle')"
           :aria-pressed="shuffle"
           @click="actions.toggleShuffle"
         >
@@ -357,7 +360,7 @@ function onTouchEnd(event: TouchEvent) {
           v-if="mode === 'podcast'"
           type="button"
           class="grid size-14 place-items-center rounded-full active:bg-neutral-800 disabled:opacity-40"
-          aria-label="Back 15 seconds"
+          :aria-label="t('nowPlaying.back', { seconds: 15 })"
           :disabled="!canSeek"
           @click="previous"
         >
@@ -368,15 +371,15 @@ function onTouchEnd(event: TouchEvent) {
           type="button"
           class="grid size-14 place-items-center rounded-full active:bg-neutral-800"
           :class="{ invisible: mode === 'radio' && !previousStation }"
-          :aria-label="mode === 'radio' ? `Previous station: ${previousStation?.name}` : 'Previous track'"
+          :aria-label="mode === 'radio' ? t('nowPlaying.previousStation', { name: previousStation?.name ?? '' }) : t('nowPlaying.previousTrack')"
           @click="previous"
         >
           <Icon name="previous" class="size-9" />
         </button>
         <button
           type="button"
-          class="grid size-18 place-items-center rounded-full bg-white text-neutral-950 active:scale-95"
-          :aria-label="getters.isPlaying.value ? 'Pause' : 'Play'"
+          class="grid size-18 place-items-center rounded-full bg-neutral-50 text-neutral-950 active:scale-95"
+          :aria-label="getters.isPlaying.value ? t('play.pause') : t('play.play')"
           @click="actions.togglePlay()"
         >
           <Spinner v-if="getters.starting.value" class="size-10" />
@@ -386,7 +389,7 @@ function onTouchEnd(event: TouchEvent) {
           v-if="mode === 'podcast'"
           type="button"
           class="grid size-14 place-items-center rounded-full active:bg-neutral-800 disabled:opacity-40"
-          aria-label="Forward 30 seconds"
+          :aria-label="t('nowPlaying.forward', { seconds: 30 })"
           :disabled="!canSeek"
           @click="next"
         >
@@ -397,7 +400,7 @@ function onTouchEnd(event: TouchEvent) {
           type="button"
           class="grid size-14 place-items-center rounded-full active:bg-neutral-800"
           :class="{ invisible: mode === 'radio' && !nextStation }"
-          :aria-label="mode === 'radio' ? `Next station: ${nextStation?.name}` : 'Next track'"
+          :aria-label="mode === 'radio' ? t('nowPlaying.nextStation', { name: nextStation?.name ?? '' }) : t('nowPlaying.nextTrack')"
           @click="next"
         >
           <Icon name="next" class="size-9" />
@@ -422,15 +425,15 @@ function onTouchEnd(event: TouchEvent) {
             @click="getters.activeRoom.value && emit('outputs', getters.activeRoom.value.id)"
           >
             <Icon name="speaker" class="size-5 shrink-0 text-accent" />
-            <span class="sr-only">Choose where to play. Now playing on</span>
-            <span class="truncate">{{ getters.activeLabel.value }}</span>
+            <span class="sr-only">{{ t('nowPlaying.chooseRoom', { room: getters.activeLabel.value }) }}</span>
+            <span class="truncate" aria-hidden="true">{{ getters.activeLabel.value }}</span>
           </button>
           <div class="flex items-center gap-1">
             <button
               type="button"
               class="hidden size-11 place-items-center rounded-full active:bg-neutral-800 disabled:opacity-40 md:grid"
               :class="showLyrics ? 'text-accent' : 'text-neutral-300'"
-              aria-label="Lyrics"
+              :aria-label="t('nowPlaying.lyrics')"
               :aria-pressed="showLyrics"
               :disabled="!lyrics && !showLyrics"
               @click="showLyrics = !showLyrics"
@@ -440,7 +443,7 @@ function onTouchEnd(event: TouchEvent) {
             <button
               type="button"
               class="grid size-11 place-items-center rounded-full text-neutral-300 active:bg-neutral-800"
-              aria-label="Queue"
+              :aria-label="t('queue.title')"
               @click="emit('queue')"
             >
               <Icon name="queue" class="size-6" />
@@ -459,10 +462,10 @@ function onTouchEnd(event: TouchEvent) {
       <div
         v-if="coverView && art"
         ref="coverLayer"
-        class="fixed inset-0 z-50 grid cursor-zoom-out place-items-center overflow-hidden bg-black"
+        class="dark-surface fixed inset-0 z-50 grid cursor-zoom-out place-items-center overflow-hidden bg-black"
         role="button"
         tabindex="0"
-        aria-label="Show controls"
+        :aria-label="t('nowPlaying.showControls')"
         @click="exitCoverView"
         @keydown.enter.prevent="exitCoverView"
         @keydown.space.prevent="exitCoverView"
@@ -481,7 +484,7 @@ function onTouchEnd(event: TouchEvent) {
           <img
             :key="bigArt"
             :src="bigArt"
-            :alt="track?.album ? `Cover of ${track.album}` : ''"
+            :alt="track?.album ? t('nowPlaying.coverOf', { album: track.album }) : ''"
             class="relative aspect-square w-[min(92vw,92dvh)] rounded-lg object-cover shadow-2xl"
             draggable="false"
           />
@@ -504,7 +507,7 @@ function onTouchEnd(event: TouchEvent) {
             <button
               type="button"
               class="grid size-12 place-items-center rounded-full bg-white text-neutral-950 active:scale-95"
-              :aria-label="getters.isPlaying.value ? 'Pause' : 'Play'"
+              :aria-label="getters.isPlaying.value ? t('play.pause') : t('play.play')"
               :disabled="getters.reachable.value === false"
               @click="actions.togglePlay()"
             >
@@ -515,7 +518,7 @@ function onTouchEnd(event: TouchEvent) {
               class="min-h-11 rounded-full px-4 text-sm font-medium text-neutral-200 active:bg-white/10"
               @click="exitCoverView"
             >
-              Controls
+              {{ t('nowPlaying.controls') }}
             </button>
           </div>
         </Transition>

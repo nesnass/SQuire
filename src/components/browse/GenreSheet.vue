@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { t } from '@/i18n'
 import { fetchGenres } from '@/lms/library'
 import type { Genre } from '@/lms/types'
 import BottomSheet from '../BottomSheet.vue'
@@ -43,11 +44,11 @@ onMounted(load)
 </script>
 
 <template>
-  <BottomSheet label="Genre" @close="finish">
+  <BottomSheet :label="t('filters.genre')" @close="finish">
     <template #header="{ close }">
       <div class="px-5 pt-3 pb-3">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-lg font-semibold">Genres</h2>
+          <h2 class="text-lg font-semibold">{{ t('filters.genres') }}</h2>
           <div class="flex items-center">
             <button
               v-if="chosen.length"
@@ -55,14 +56,14 @@ onMounted(load)
               class="min-h-11 rounded-full px-3 text-sm font-medium text-neutral-300 active:bg-neutral-800"
               @click="chosen = []"
             >
-              Clear
+              {{ t('common.clear') }}
             </button>
             <button
               type="button"
               class="min-h-11 rounded-full px-4 text-sm font-semibold text-accent active:bg-neutral-800"
               @click="close()"
             >
-              Done<template v-if="chosen.length"> ({{ chosen.length }})</template>
+              {{ chosen.length ? t('filters.doneCount', { count: chosen.length }) : t('common.done') }}
             </button>
           </div>
         </div>
@@ -71,8 +72,8 @@ onMounted(load)
           <input
             v-model="query"
             type="search"
-            aria-label="Filter genres"
-            placeholder="Filter"
+            :aria-label="t('filters.filterGenres')"
+            :placeholder="t('filters.filter')"
             class="min-h-11 w-full rounded-xl bg-neutral-800 pr-4 pl-10 text-base outline-none placeholder:text-neutral-400 focus:ring-2 focus:ring-accent"
           />
         </div>
@@ -80,10 +81,10 @@ onMounted(load)
     </template>
     <template #default>
       <p v-if="error" class="flex items-center justify-center gap-3 p-6 text-sm text-neutral-400">
-        Couldn't load genres
-        <button type="button" class="min-h-11 rounded-full bg-neutral-800 px-4 text-neutral-100" @click="load">Retry</button>
+        {{ t('common.couldntLoad') }}
+        <button type="button" class="min-h-11 rounded-full bg-neutral-800 px-4 text-neutral-100" @click="load">{{ t('common.retry') }}</button>
       </p>
-      <p v-else-if="!genres" class="p-6 text-center text-neutral-400">Loading…</p>
+      <p v-else-if="!genres" class="p-6 text-center text-neutral-400">{{ t('common.loading') }}</p>
       <ul v-else class="pb-4">
         <li v-for="g in shown" :key="g.id">
           <button
@@ -97,7 +98,7 @@ onMounted(load)
             <Icon v-if="isChosen(g)" name="check" class="size-5 text-accent" />
           </button>
         </li>
-        <li v-if="!shown.length" class="p-6 text-center text-neutral-400">No genre matches “{{ query }}”</li>
+        <li v-if="!shown.length" class="p-6 text-center text-neutral-400">{{ t('filters.noGenre', { query }) }}</li>
       </ul>
     </template>
   </BottomSheet>

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { t } from '@/i18n'
 import { fetchPlaylists } from '@/lms/library'
 import useFavoritesStore from '@/store/useFavoritesStore'
 import Icon from '../Icon.vue'
 import { playlistsVersion } from '../overlays'
 import FavoriteRow from './FavoriteRow.vue'
+import LibrarySwitch from './LibrarySwitch.vue'
 import LoadMore from './LoadMore.vue'
 import MusicView from './MusicView.vue'
 import PlaylistTile from './PlaylistTile.vue'
@@ -16,10 +18,10 @@ import { usePaged } from './usePaged'
 type Section = 'music' | 'playlists' | 'podcasts' | 'radio'
 
 const sections: { id: Section; label: string }[] = [
-  { id: 'music', label: 'Music' },
-  { id: 'playlists', label: 'Playlists' },
-  { id: 'podcasts', label: 'Podcasts' },
-  { id: 'radio', label: 'Radio' },
+  { id: 'music', label: t('library.music') },
+  { id: 'playlists', label: t('library.playlists') },
+  { id: 'podcasts', label: t('library.podcasts') },
+  { id: 'radio', label: t('library.radio') },
 ]
 
 const nav = useNav()
@@ -39,8 +41,12 @@ watch(section, (s) => {
 <template>
   <section class="pb-6" aria-labelledby="browse-title">
     <header class="px-4 pt-4">
-      <h1 id="browse-title" class="text-3xl font-bold">Library</h1>
-      <div class="mt-4 flex rounded-full bg-neutral-900 p-1 md:max-w-md" role="group" aria-label="Show">
+      <div class="flex items-center justify-between gap-2">
+        <h1 id="browse-title" class="text-3xl font-bold">{{ t('library.title') }}</h1>
+        <!-- Only music is split into library views; playlists, podcasts and radio are shared -->
+        <LibrarySwitch v-if="section === 'music'" />
+      </div>
+      <div class="mt-4 flex rounded-full bg-neutral-900 p-1 md:max-w-md" role="group" :aria-label="t('common.show')">
         <button
           v-for="s in sections"
           :key="s.id"
@@ -72,12 +78,12 @@ watch(section, (s) => {
             >
               <Icon name="search" class="size-10" />
             </span>
-            <span class="mt-2 block text-sm font-medium text-accent">Find stations</span>
+            <span class="mt-2 block text-sm font-medium text-accent">{{ t('radio.find') }}</span>
           </button>
         </li>
       </ul>
       <p v-if="!favorites.getters.stations.value.length" class="px-4 pt-2 text-sm text-neutral-400">
-        Stations you add from Find stations appear here.
+        {{ t('library.noStations') }}
       </p>
     </template>
 
@@ -88,7 +94,7 @@ watch(section, (s) => {
         </li>
       </ul>
       <p v-if="playlists.done.value && !playlists.items.value.length" class="px-4 py-10 text-center text-neutral-400">
-        No playlists yet
+        {{ t('library.noPlaylists') }}
       </p>
       <LoadMore
         :loading="playlists.loading.value"

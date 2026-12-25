@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import Icon from '../Icon.vue'
 import { useNav } from './nav'
 
@@ -11,7 +12,7 @@ const nav = useNav()
     <button
       type="button"
       class="flex size-12 shrink-0 items-center justify-center rounded-full active:bg-neutral-800"
-      aria-label="Back"
+      :aria-label="t('common.back')"
       @click="nav.pop()"
     >
       <Icon name="back" class="size-7" />

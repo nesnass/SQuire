@@ -1,13 +1,14 @@
 <script setup lang="ts">
+import { t } from '@/i18n'
 import Icon, { type IconName } from './Icon.vue'
 
 export type Tab = 'home' | 'browse' | 'search' | 'rooms'
 
 const tabs: { id: Tab; label: string; icon: IconName }[] = [
-  { id: 'home', label: 'Home', icon: 'home' },
-  { id: 'browse', label: 'Library', icon: 'browse' },
-  { id: 'search', label: 'Search', icon: 'search' },
-  { id: 'rooms', label: 'Rooms', icon: 'speaker' },
+  { id: 'home', label: t('tabs.home'), icon: 'home' },
+  { id: 'browse', label: t('tabs.library'), icon: 'browse' },
+  { id: 'search', label: t('tabs.search'), icon: 'search' },
+  { id: 'rooms', label: t('tabs.rooms'), icon: 'speaker' },
 ]
 
 const model = defineModel<Tab>({ required: true })
@@ -16,7 +17,7 @@ const emit = defineEmits<{ reselect: [tab: Tab] }>()
 </script>
 
 <template>
-  <nav aria-label="Sections">
+  <nav :aria-label="t('tabs.label')">
     <ul class="flex xl:flex-col xl:gap-1">
       <li v-for="t in tabs" :key="t.id" class="flex-1 xl:flex-none">
         <button

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { t } from '@/i18n'
 import { favoriteKind, imageUrl, type FavoriteKind } from '@/lms/format'
 import type { Favorite } from '@/lms/types'
 import Icon, { type IconName } from '../Icon.vue'
@@ -14,12 +15,12 @@ const nav = useNav()
 const { play, openActions } = usePlayActions()
 
 const KINDS: Record<FavoriteKind, { label: string; icon: IconName }> = {
-  folder: { label: 'Folder', icon: 'folder' },
-  album: { label: 'Album', icon: 'album' },
-  artist: { label: 'Artist', icon: 'person' },
-  playlist: { label: 'Playlist', icon: 'queue' },
-  radio: { label: 'Radio', icon: 'radio' },
-  track: { label: 'Song', icon: 'play' },
+  folder: { label: t('favourites.folder'), icon: 'folder' },
+  album: { label: t('favourites.album'), icon: 'album' },
+  artist: { label: t('favourites.artist'), icon: 'person' },
+  playlist: { label: t('favourites.playlist'), icon: 'queue' },
+  radio: { label: t('favourites.radio'), icon: 'radio' },
+  track: { label: t('favourites.song'), icon: 'play' },
   other: { label: '', icon: 'heart' },
 }
 
@@ -48,7 +49,7 @@ function more() {
     :covers="art ? [art] : []"
     :icon="kind.icon"
     :title="props.favorite.name"
-    :more-label="props.favorite.hasitems ? undefined : `More for ${props.favorite.name}`"
+    :more-label="props.favorite.hasitems ? undefined : t('common.moreFor', { name: props.favorite.name })"
     @open="open"
     @more="more"
   />
@@ -71,7 +72,7 @@ function more() {
       v-if="!props.favorite.hasitems"
       type="button"
       class="flex size-12 shrink-0 items-center justify-center text-neutral-400 active:text-neutral-100"
-      :aria-label="`More for ${props.favorite.name}`"
+      :aria-label="t('common.moreFor', { name: props.favorite.name })"
       @click="more"
     >
       <Icon name="more" class="size-6" />

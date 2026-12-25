@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { t } from '@/i18n'
 import useFavoritesStore from '@/store/useFavoritesStore'
 import useRatingsStore from '@/store/useRatingsStore'
 import usePodcastStore from '@/store/usePodcastStore'
 import usePlayerStore from '@/store/usePlayerStore'
 import ActionSheet from './components/ActionSheet.vue'
+import AlarmsSheet from './components/AlarmsSheet.vue'
 import ConfirmSheet from './components/ConfirmSheet.vue'
 import BrowseView from './components/browse/BrowseView.vue'
 import HomeView from './components/browse/HomeView.vue'
@@ -17,13 +19,21 @@ import NamePromptSheet from './components/NamePromptSheet.vue'
 import NowPlayingBody from './components/NowPlayingBody.vue'
 import NowPlayingSheet from './components/NowPlayingSheet.vue'
 import OutputSelector from './components/OutputSelector.vue'
-import { actionSheet, confirmSheet, namePrompt, playlistPicker } from './components/overlays'
+import { actionSheet, alarmsFor, confirmSheet, namePrompt, playlistPicker, settingsOpen } from './components/overlays'
 import PlaylistPickerSheet from './components/PlaylistPickerSheet.vue'
 import QueueSheet from './components/QueueSheet.vue'
 import RoomsView from './components/RoomsView.vue'
+import SettingsSheet from './components/SettingsSheet.vue'
+import { anySheetOpen } from './components/sheetStack'
+import { shortcutFor, takesKey, type Shortcut } from './components/shortcuts'
+import ShortcutsSheet from './components/ShortcutsSheet.vue'
 import TabBar, { type Tab } from './components/TabBar.vue'
 import Toast from './components/Toast.vue'
+import { useMediaKeys } from './components/mediaKeys'
+import { useTransport } from './components/useTransport'
+import { loadLibraryViews } from './lms/libraryView'
 import { host } from './native/lyrplay'
+import { hasKeyboard, shortcutsOn } from './settings'
 
 const { getters, actions } = usePlayerStore()
 
@@ -103,6 +113,46 @@ async function goToLibrary(route: Route) {
   stacks.browse?.push(route)
 }
 
+const shortcutsOpen = ref(false)
+const transport = useTransport()
+const VOLUME_STEP = 5
+
+async function openSearch() {
+  tab.value = 'search'
+  await nextTick()
+  stacks.search?.reselect()
+  await nextTick()
+  document.getElementById('library-search')?.focus()
+}
+
+// Cover view is Now Playing's own, so it handles that key itself
+const SHORTCUTS: Partial<Record<Shortcut, () => unknown>> = {
+  playPause: () => actions.togglePlay(),
+  previous: transport.previous,
+  next: transport.next,
+  volumeDown: () => actions.stepVolume(-VOLUME_STEP),
+  volumeUp: () => actions.stepVolume(VOLUME_STEP),
+}
+// These open something, which would land behind a sheet that's already open
+const OPENERS: Partial<Record<Shortcut, () => unknown>> = {
+  search: openSearch,
+  queue: () => (queueOpen.value = true),
+  help: () => (shortcutsOpen.value = true),
+}
+
+function onKey(event: KeyboardEvent) {
+  const shortcut = shortcutsOn.value ? shortcutFor(event) : null
+  if (!shortcut || event.defaultPrevented || takesKey(event.target, shortcut)) return
+  const run = SHORTCUTS[shortcut] ?? (anySheetOpen() ? undefined : OPENERS[shortcut])
+  if (!run) return
+  event.preventDefault()
+  // Holding a key turns the volume steadily; anything else would fire over and over
+  if (event.repeat && !shortcut.startsWith('volume')) return
+  if (!offline.value || OPENERS[shortcut]) run()
+}
+
+useMediaKeys()
+
 const favorites = useFavoritesStore()
 const podcasts = usePodcastStore()
 const ratings = useRatingsStore()
@@ -112,9 +162,11 @@ watch(getters.menuPlayerId, (id) => void podcasts.actions.refresh(id), { immedia
 
 onMounted(() => {
   actions.start()
+  if (hasKeyboard()) document.addEventListener('keydown', onKey)
   // Loaded up front so ♥ states are right on whichever screen opens first
   void favorites.actions.refresh()
   void ratings.actions.detect()
+  void loadLibraryViews().catch(() => undefined)
 })
 </script>
 
@@ -129,14 +181,14 @@ onMounted(() => {
       role="alert"
       class="flex items-center gap-3 bg-red-950 py-1 pr-2 pl-4 text-sm text-red-200 xl:col-span-3 xl:row-start-1"
     >
-      <p class="flex-1">Can't reach the server</p>
+      <p class="flex-1">{{ t('app.unreachable') }}</p>
       <button
         type="button"
         class="min-h-11 rounded-full px-4 font-semibold text-red-100 active:bg-red-900 disabled:opacity-60"
         :disabled="retrying"
         @click="retry"
       >
-        {{ retrying ? 'Retrying…' : 'Retry' }}
+        {{ retrying ? t('app.retrying') : t('common.retry') }}
       </button>
     </div>
 
@@ -180,7 +232,7 @@ onMounted(() => {
 
     <aside
       v-if="getters.activeRoom.value"
-      aria-label="Now playing"
+      :aria-label="t('nowPlaying.title')"
       class="hidden min-h-0 border-l border-neutral-900 pt-3 xl:col-start-3 xl:row-start-2 xl:flex xl:flex-col"
     >
       <NowPlayingBody @queue="queueOpen = true" @outputs="outputsFor = $event" @go="goToLibrary" />
@@ -196,6 +248,9 @@ onMounted(() => {
     <QueueSheet v-if="queueOpen" @close="queueOpen = false" />
     <OutputSelector v-if="outputsFor" :room-id="outputsFor" @close="outputsFor = null" />
     <ActionSheet v-if="actionSheet" :key="sheetKey(actionSheet)" :content="actionSheet" @close="actionSheet = null" />
+    <AlarmsSheet v-if="alarmsFor" :key="alarmsFor.id" :player="alarmsFor" @close="alarmsFor = null" />
+    <SettingsSheet v-if="settingsOpen" @close="settingsOpen = false" />
+    <ShortcutsSheet v-if="shortcutsOpen" @close="shortcutsOpen = false" />
     <PlaylistPickerSheet v-if="playlistPicker" :content="playlistPicker" @close="playlistPicker = null" />
     <NamePromptSheet v-if="namePrompt" :content="namePrompt" @close="namePrompt = null" />
     <ConfirmSheet v-if="confirmSheet" :content="confirmSheet" @close="confirmSheet = null" />

@@ -1,4 +1,5 @@
 import { lmsCommand, lmsQuery } from './client'
+import { libraryViewId } from './libraryView'
 import { duplicateIndices } from './queue'
 import type {
   Album,
@@ -41,6 +42,11 @@ function filters(params: Record<string, string | number | undefined>): string[] 
     .map(([k, v]) => `${k}:${v}`)
 }
 
+// Narrows a query to the library view chosen on this device
+function viewId(everyone?: boolean): string | undefined {
+  return everyone ? undefined : (libraryViewId.value ?? undefined)
+}
+
 // Contributor roles that can mean "this is their album": an album with no album-artist tag credits its performer
 // as ARTIST. Track artists on compilations are ARTIST too, so pair this with `compilation: 0` for albums.
 export const ALBUM_ARTIST_ROLES = 'ALBUMARTIST,ARTIST'
@@ -69,7 +75,7 @@ export async function fetchArtists(
     start,
     n,
     ...(opts.withIndex ? ['tags:Z'] : []),
-    ...filters({ search: opts.search, genre_id: opts.genreId, role_id: opts.roleId }),
+    ...filters({ search: opts.search, genre_id: opts.genreId, role_id: opts.roleId, library_id: viewId() }),
   ])
   return { items: res.artists_loop ?? [], count: res.count, index: res.indexList }
 }
@@ -88,6 +94,8 @@ export async function fetchAlbums(
     year?: number
     roleId?: string
     compilation?: 0 | 1
+    // Looks past the chosen library view
+    everyone?: boolean
   } = {},
 ): Promise<Page<Album>> {
   const res = await lmsQuery<AlbumsResponse>('', [
@@ -104,6 +112,8 @@ export async function fetchAlbums(
       year: opts.year,
       role_id: opts.roleId,
       compilation: opts.compilation,
+      // One album is shown whole, wherever it was opened from
+      library_id: viewId(opts.everyone || opts.albumId !== undefined),
     }),
   ])
   return { items: res.albums_loop ?? [], count: res.count, index: res.indexList }
@@ -142,17 +152,19 @@ export interface AlbumFilter {
 // The tracks behind an album grid as one playlistcontrol target. playlistcontrol matches a year on tracks
 // rather than albums and has no compilation filter, so those play the grid's albums by id
 export async function libraryTarget(f: AlbumFilter): Promise<PlayTarget | null> {
+  const view = viewId()
+  const inView = view ? { library_id: view } : {}
   if (f.period || f.compilations) {
     const opts = { sort: 'album' as const, genreId: f.genreId, compilation: f.compilations ? (1 as const) : undefined }
     const page = f.period?.decade
       ? await fetchDecadeAlbums(f.period.value, opts)
       : await fetchAlbums(0, WHOLE_LIST, { ...opts, year: f.period?.value })
     if (!page.items.length) return null
-    return { album_id: page.items.map((a) => a.id).join(','), ...(f.genreId ? { genre_id: f.genreId } : {}) }
+    return { album_id: page.items.map((a) => a.id).join(','), ...(f.genreId ? { genre_id: f.genreId } : {}), ...inView }
   }
   // Every genre stands in for the whole library
   const genreId = f.genreId ?? (await fetchGenres()).map((g) => g.id).join(',')
-  return genreId ? { genre_id: genreId } : null
+  return genreId ? { genre_id: genreId, ...inView } : null
 }
 
 // "Recently added" has no timestamp to merge on, so the newest years come first instead.
@@ -170,7 +182,7 @@ export function sortAlbums(albums: Album[], sort: AlbumSort): Album[] {
 export async function fetchTracks(
   start: number,
   n: number,
-  opts: { albumId?: number; artistId?: number; search?: string; sort?: 'albumtrack' },
+  opts: { albumId?: number; artistId?: number; search?: string; sort?: 'albumtrack'; everyone?: boolean },
 ): Promise<Page<LibraryTrack>> {
   const res = await lmsQuery<TitlesResponse>('', [
     'titles',
@@ -182,6 +194,7 @@ export async function fetchTracks(
       artist_id: opts.artistId,
       search: opts.search,
       sort: opts.albumId ? 'tracknum' : opts.sort,
+      library_id: viewId(opts.everyone || opts.albumId !== undefined),
     }),
   ])
   return { items: res.titles_loop ?? [], count: res.count }
@@ -189,19 +202,19 @@ export async function fetchTracks(
 
 // Small enough (a few hundred at most) to fetch whole and filter in the client
 export async function fetchGenres(): Promise<Genre[]> {
-  const res = await lmsQuery<GenresResponse>('', ['genres', 0, 1000])
+  const res = await lmsQuery<GenresResponse>('', ['genres', 0, 1000, ...filters({ library_id: viewId() })])
   return res.genres_loop ?? []
 }
 
 export async function fetchYears(): Promise<number[]> {
-  const res = await lmsQuery<YearsResponse>('', ['years', 0, 1000])
+  const res = await lmsQuery<YearsResponse>('', ['years', 0, 1000, ...filters({ library_id: viewId() })])
   return (res.years_loop ?? []).map((y) => y.year).filter((y) => y > 0)
 }
 
 // Every artist with the given roles, in one request; used where the server can't filter for us
 export async function fetchAllArtists(roleId: string): Promise<Artist[]> {
   // textkey is each name's index letter, for the letter rail
-  const res = await lmsQuery<ArtistsResponse>('', ['artists', 0, 20000, `role_id:${roleId}`, 'tags:s'])
+  const res = await lmsQuery<ArtistsResponse>('', ['artists', 0, 20000, `role_id:${roleId}`, 'tags:s', ...filters({ library_id: viewId() })])
   return res.artists_loop ?? []
 }
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { t } from '@/i18n'
 import { CREDIT_ROLE_IDS, creditedOnly, type CreditRole } from '@/lms/credits'
 import {
   canRandomPlay,
@@ -12,6 +13,7 @@ import {
   PLAYED_SORTS,
   type AlbumSort,
 } from '@/lms/library'
+import { libraryViewId, libraryViewName, libraryViews } from '@/lms/libraryView'
 import { groupBySection, indexOf, letterSections, type LetterSection } from '@/lms/sections'
 import type { Artist, Genre, Period, PlayTarget } from '@/lms/types'
 import usePlayerStore from '@/store/usePlayerStore'
@@ -31,24 +33,23 @@ type Kind = 'albums' | 'artists'
 type Role = 'main' | CreditRole
 
 const SORTS: { id: AlbumSort; label: string }[] = [
-  { id: 'new', label: 'Recently added' },
-  { id: 'album', label: 'Title' },
-  { id: 'artistalbum', label: 'Artist' },
-  { id: 'popular', label: 'Most played' },
-  { id: 'recentlyplayed', label: 'Recently played' },
+  { id: 'new', label: t('music.sortNew') },
+  { id: 'album', label: t('music.sortTitle') },
+  { id: 'artistalbum', label: t('music.sortArtist') },
+  { id: 'popular', label: t('music.sortPopular') },
+  { id: 'recentlyplayed', label: t('music.sortPlayed') },
 ]
-const CAPPED: Partial<Record<AlbumSort, string>> = { new: 'most recently added' }
 // LMS indexes letters only for alphabetical sorts
 const ALPHABETICAL: readonly AlbumSort[] = ['album', 'artistalbum']
 const ROLES: { id: Role; label: string }[] = [
-  { id: 'main', label: 'Album artists' },
-  { id: 'composers', label: 'Composers' },
-  { id: 'guests', label: 'Other artists' },
+  { id: 'main', label: t('music.albumArtists') },
+  { id: 'composers', label: t('music.composers') },
+  { id: 'guests', label: t('music.otherArtists') },
 ]
 const MIXES = [
-  { kind: 'tracks', label: 'Songs' },
-  { kind: 'albums', label: 'Albums' },
-  { kind: 'contributors', label: 'Artists' },
+  { kind: 'tracks', label: t('music.songs') },
+  { kind: 'albums', label: t('music.albums') },
+  { kind: 'contributors', label: t('music.artists') },
 ] as const
 
 const { getters, actions } = usePlayerStore()
@@ -60,11 +61,14 @@ const genres = ref<Genre[]>([])
 // A comma-separated list, which LMS reads as any of them
 const genreIds = computed(() => genres.value.map((g) => g.id).join(',') || undefined)
 const genreLabel = computed(() =>
-  genres.value.length > 2 ? `${genres.value.length} genres` : genres.value.map((g) => g.genre).join(', '),
+  genres.value.length > 2 ? t('count.genres', { count: genres.value.length }) : genres.value.map((g) => g.genre).join(', '),
 )
 const period = ref<Period | null>(null)
 const year = computed(() => (period.value && !period.value.decade ? period.value.value : null))
-const periodLabel = computed(() => (period.value ? `${period.value.value}${period.value.decade ? 's' : ''}` : ''))
+const periodLabel = computed(() => {
+  const p = period.value
+  return p ? (p.decade ? t('music.decade', { decade: p.value }) : String(p.value)) : ''
+})
 const compilations = ref(false)
 const role = ref<Role>('main')
 // Albums filter in one sheet; artists have only genres, so theirs opens directly
@@ -96,10 +100,9 @@ const albumSections = computed(() => letterSections(albums.index.value))
 // so the list may stop short of the library; play history sorts also leave out albums never played
 const listNote = computed(() => {
   if (!albums.done.value || !albums.items.value.length) return ''
-  if (PLAYED_SORTS.includes(sort.value)) return 'Albums you’ve played, up to the number LMS sets in Settings › Interface.'
+  if (PLAYED_SORTS.includes(sort.value)) return t('music.playedNote')
   if (filtered.value) return ''
-  const what = CAPPED[sort.value]
-  return what ? `The ${albums.count.value} ${what} albums. LMS sets how many in Settings › Interface.` : ''
+  return sort.value === 'new' ? t('music.newNote', { count: albums.count.value ?? 0 }) : ''
 })
 const albumGroups = computed(() => groupBySection(albums.items.value, albumSections.value))
 const artistSections = computed(() => letterSections(artists.index.value))
@@ -119,11 +122,13 @@ function jumpCredits(section: LetterSection) {
 async function loadCredits(r: CreditRole) {
   if (credits.value[r]) return
   creditsError.value = false
+  const view = libraryViewId.value
   try {
     const [credited, main] = await Promise.all([
       fetchAllArtists(CREDIT_ROLE_IDS[r]),
       fetchAlbumArtistRole().then(fetchAllArtists),
     ])
+    if (view !== libraryViewId.value) return
     credits.value = { ...credits.value, [r]: creditedOnly(credited, main) }
   } catch {
     creditsError.value = true
@@ -161,6 +166,13 @@ watch(filtered, async (now, before) => {
 })
 
 watch([sort, genres, period, compilations], albums.reset)
+// Another library view has its own genres and years, so filters don't carry over. Clearing them always
+// replaces the genres array, which reloads both lists through the watchers here
+watch(libraryViewId, () => {
+  applyFilters({ genres: [], period: null, compilations: false })
+  credits.value = {}
+  if (kind.value === 'artists' && role.value !== 'main') void loadCredits(role.value)
+})
 watch(genres, () => {
   if (artists.count.value !== null) artists.reset()
 })
@@ -181,15 +193,15 @@ async function jump(list: typeof albums | typeof artists, prefix: string, sectio
 
 function chooseSort() {
   actionSheet.value = {
-    title: 'Sort albums by',
+    title: t('music.sortAlbumsBy'),
     actions: SORTS.map((s): SheetAction => ({ label: s.label, selected: sort.value === s.id, run: () => (sort.value = s.id) })),
   }
 }
 
 function chooseRole() {
   actionSheet.value = {
-    title: 'Show',
-    subtitle: 'Composers and other artists leave out anyone with albums of their own',
+    title: t('common.show'),
+    subtitle: t('music.rolesHint'),
     actions: ROLES.map((r): SheetAction => ({ label: r.label, selected: role.value === r.id, run: () => (role.value = r.id) })),
   }
 }
@@ -200,7 +212,7 @@ const activeLabel = computed(() =>
   [
     activeGenres.value.length ? genreLabel.value : '',
     kind.value === 'albums' ? periodLabel.value : '',
-    kind.value === 'albums' && compilations.value ? 'Compilations' : '',
+    kind.value === 'albums' && compilations.value ? t('music.compilations') : '',
   ]
     .filter(Boolean)
     .join(' · '),
@@ -217,35 +229,41 @@ function clearFilters() {
 function replacingQueue(what: string, run: () => Promise<void>) {
   if (!getters.queueTotal.value) return void run()
   confirmSheet.value = {
-    title: `Replace the queue on ${getters.activeLabel.value}?`,
-    message: `${what}. The ${getters.queueTotal.value} tracks queued now are removed.`,
-    confirmLabel: 'Replace queue',
+    title: t('music.replaceQueueTitle', { room: getters.activeLabel.value }),
+    message: t('music.replaceQueueMessage', { what, count: getters.queueTotal.value }),
+    confirmLabel: t('music.replaceQueue'),
     run,
   }
 }
 
 function reportStart(ok: boolean, message: string) {
-  showToast(ok ? message : 'Pick a room in Rooms first')
+  showToast(ok ? message : t('play.pickRoom'))
 }
 
 async function withLibraryTarget(run: (target: PlayTarget) => Promise<void> | void) {
   try {
     const target = await libraryTarget({ genreId: genreIds.value, period: period.value, compilations: compilations.value })
-    if (!target) return showToast('Nothing to play')
+    if (!target) return showToast(t('music.nothingToPlay'))
     await run(target)
   } catch {
-    showToast("Couldn't reach the server")
+    showToast(t('common.noServer'))
   }
 }
 
 // Plays what the album grid shows, or the whole library when nothing filters it
 function playLibrary(shuffle: boolean | 'albums') {
-  const scope = activeLabel.value || 'your library'
-  const how = shuffle === 'albums' ? 'Shuffles ' + scope + ' album by album' : shuffle ? `Shuffles ${scope} song by song` : `Plays ${scope}`
+  const view = libraryViewName.value
+  const what = view && !activeLabel.value ? t('views.everythingIn', { library: view }) : [view, activeLabel.value].filter(Boolean).join(' · ')
+  const how =
+    shuffle === 'albums'
+      ? t(what ? 'music.shuffleAlbumsFiltered' : 'music.shuffleAlbumsLibrary', { what })
+      : shuffle
+        ? t(what ? 'music.shuffleFiltered' : 'music.shuffleLibrary', { what })
+        : t(what ? 'music.playFiltered' : 'music.playLibrary', { what })
   replacingQueue(how, () =>
     withLibraryTarget(async (target) => {
       const ok = await actions.playItems('load', target, { shuffle })
-      reportStart(ok, `${shuffle ? 'Shuffling' : 'Playing'} on ${getters.activeLabel.value}`)
+      reportStart(ok, t(shuffle ? 'play.shufflingOn' : 'play.playingOn', { room: getters.activeLabel.value }))
     }),
   )
 }
@@ -254,20 +272,20 @@ function libraryMore() {
   void withLibraryTarget((target) =>
     openActions(
       target,
-      { title: activeLabel.value || 'Your library' },
-      { extra: [{ label: 'Shuffle albums', icon: 'album', run: () => playLibrary('albums') }] },
+      { title: activeLabel.value || libraryViewName.value || t('music.wholeLibrary') },
+      { extra: [{ label: t('music.shuffleAlbums'), icon: 'album', run: () => playLibrary('albums') }] },
     ),
   )
 }
 
 // RandomPlay can be limited to genres but not to years or compilations
 function startMix(mix: (typeof MIXES)[number]['kind']) {
-  replacingQueue('An endless mix keeps adding random tracks until you stop it', async () => {
+  replacingQueue(t('mix.explain'), async () => {
     try {
-      const ok = await actions.randomMix(mix, activeGenres.value.map((g) => g.genre))
-      reportStart(ok, `Endless mix on ${getters.activeLabel.value}`)
+      const ok = await actions.randomMix(mix, activeGenres.value.map((g) => g.genre), libraryViews.value.length ? libraryViewId.value : undefined)
+      reportStart(ok, t('mix.onRoom', { room: getters.activeLabel.value }))
     } catch {
-      showToast("Couldn't reach the server")
+      showToast(t('common.noServer'))
     }
   })
 }
@@ -275,20 +293,25 @@ function startMix(mix: (typeof MIXES)[number]['kind']) {
 function stopMix() {
   actions
     .randomMix('disable')
-    .then((ok) => reportStart(ok, 'Endless mix stopped'))
-    .catch(() => showToast("Couldn't reach the server"))
+    .then((ok) => reportStart(ok, t('mix.stopped')))
+    .catch(() => showToast(t('common.noServer')))
 }
 
 function chooseMix() {
   if (mixOn.value) {
-    actionSheet.value = { title: 'Endless mix', actions: [{ label: 'Stop endless mix', icon: 'close', run: stopMix }] }
+    actionSheet.value = { title: t('mix.title'), actions: [{ label: t('mix.stop'), icon: 'close', run: stopMix }] }
     return
   }
-  const scope = activeGenres.value.length ? `from ${genreLabel.value}` : 'from your whole library'
-  const ignored = kind.value === 'albums' && (period.value || compilations.value) ? ' · only genre filters apply' : ''
+  const scope = activeGenres.value.length ? t('mix.fromGenres', { genres: genreLabel.value }) : libraryViewName.value ? t('mix.fromView', { library: libraryViewName.value }) : t('mix.fromLibrary')
+  const ignored = kind.value === 'albums' && (period.value || compilations.value) ? ` · ${t('mix.onlyGenres')}` : ''
+  // LMS keeps one library setting for every mix in the house
+  const other = libraryViews.value.length
+    ? getters.rooms.value.find((r) => r.id !== getters.activeRoom.value?.id && r.status?.randomplay)
+    : undefined
+  const shared = other ? `. ${t('mix.alsoChanges', { room: other.label })}` : ''
   actionSheet.value = {
-    title: 'Endless mix',
-    subtitle: `Keeps adding random tracks ${scope}${ignored}`,
+    title: t('mix.title'),
+    subtitle: scope + ignored + shared,
     actions: MIXES.map((m) => ({ label: m.label, icon: 'shuffle', run: () => startMix(m.kind) })),
   }
 }
@@ -308,21 +331,21 @@ const chipOff = 'border-neutral-700 text-neutral-300'
 <template>
   <div ref="root">
     <div class="flex items-center justify-between gap-2 pt-4 pl-4" :class="railShown ? 'pr-10' : 'pr-4'">
-      <div class="flex rounded-full bg-neutral-900 p-1" role="group" aria-label="Show">
+      <div class="flex rounded-full bg-neutral-900 p-1" role="group" :aria-label="t('common.show')">
         <button
           v-for="k in ['albums', 'artists'] as const"
           :key="k"
           type="button"
-          class="min-h-9 rounded-full px-4 text-sm font-medium capitalize"
+          class="min-h-9 rounded-full px-4 text-sm font-medium"
           :class="kind === k ? 'bg-neutral-700 text-neutral-50' : 'text-neutral-400'"
           :aria-pressed="kind === k"
           @click="kind = k"
         >
-          {{ k }}
+          {{ k === 'albums' ? t('music.albums') : t('music.artists') }}
         </button>
       </div>
       <button v-if="randomAvailable || mixOn" type="button" :class="[chip, mixOn ? chipOn : chipOff]" @click="chooseMix">
-        <Icon name="repeat" class="size-4" /> {{ mixOn ? 'Endless mix on' : 'Endless mix' }}
+        <Icon name="repeat" class="size-4" /> {{ mixOn ? t('mix.on') : t('mix.title') }}
       </button>
     </div>
 
@@ -334,7 +357,7 @@ const chipOff = 'border-neutral-700 text-neutral-300'
         class="flex min-h-9 shrink-0 items-center gap-1.5 pr-1 text-sm font-medium text-neutral-200"
         @click="chooseSort"
       >
-        <Icon name="sort" class="size-5 text-neutral-400" /><span class="sr-only">Sort by</span>{{ sortLabel }}
+        <Icon name="sort" class="size-5 text-neutral-400" /><span class="sr-only">{{ t('music.sortBy') }}</span>{{ sortLabel }}
         <Icon name="expandMore" class="size-4 text-neutral-400" />
       </button>
       <button
@@ -343,7 +366,7 @@ const chipOff = 'border-neutral-700 text-neutral-300'
         class="flex min-h-9 shrink-0 items-center gap-1.5 pr-1 text-sm font-medium text-neutral-200"
         @click="chooseRole"
       >
-        <Icon name="person" class="size-5 text-neutral-400" /><span class="sr-only">Show</span>{{ roleLabel }}
+        <Icon name="person" class="size-5 text-neutral-400" /><span class="sr-only">{{ t('common.show') }}</span>{{ roleLabel }}
         <Icon name="expandMore" class="size-4 text-neutral-400" />
       </button>
       <span
@@ -357,14 +380,17 @@ const chipOff = 'border-neutral-700 text-neutral-300'
         :class="[chip, activeCount ? chipOn : chipOff]"
         @click="picking = kind === 'albums' ? 'filters' : 'genre'"
       >
-        <Icon name="filter" class="size-4" /> {{ kind === 'albums' ? 'Filters' : 'Genre' }}
-        <span v-if="activeCount" class="tabular-nums">· {{ activeCount }}<span class="sr-only"> on</span></span>
+        <Icon name="filter" class="size-4" /> {{ kind === 'albums' ? t('filters.title') : t('filters.genre') }}
+        <template v-if="activeCount">
+          <span class="tabular-nums" aria-hidden="true">· {{ activeCount }}</span>
+          <span class="sr-only">{{ t('music.filtersOn', { count: activeCount }) }}</span>
+        </template>
       </button>
     </div>
 
     <template v-if="kind === 'albums'">
       <PlayBar
-        :more-label="`More for ${activeLabel || 'your library'}`"
+        :more-label="t('common.moreFor', { name: activeLabel || t('music.wholeLibrary') })"
         @play="playLibrary(false)"
         @shuffle="playLibrary(true)"
         @more="libraryMore"
@@ -373,10 +399,10 @@ const chipOff = 'border-neutral-700 text-neutral-300'
       <div v-if="filtered" class="flex items-center gap-2 pb-2 pl-4 pr-2 text-sm text-neutral-400">
         <p class="min-w-0 flex-1 truncate">
           <span class="text-neutral-200">{{ activeLabel }}</span>
-          <template v-if="albums.count.value !== null"> · {{ albums.count.value }} {{ albums.count.value === 1 ? 'album' : 'albums' }}</template>
+          <template v-if="albums.count.value !== null"> · {{ t('count.albums', { count: albums.count.value }) }}</template>
         </p>
         <button type="button" class="min-h-11 shrink-0 rounded-full px-3 font-medium text-neutral-300 active:bg-neutral-800" @click="clearFilters">
-          Clear
+          {{ t('common.clear') }}
         </button>
       </div>
       <section
@@ -401,7 +427,7 @@ const chipOff = 'border-neutral-700 text-neutral-300'
         </ul>
       </section>
       <p v-if="albums.done.value && !albums.items.value.length" class="px-4 py-10 text-center text-neutral-400">
-        No albums match
+        {{ t('music.noMatch') }}
       </p>
       <p v-else-if="listNote" class="px-4 pb-4 text-center text-sm text-neutral-400">{{ listNote }}</p>
       <LoadMore :loading="albums.loading.value" :error="albums.error.value" :done="albums.done.value" @more="albums.more" />
@@ -412,14 +438,14 @@ const chipOff = 'border-neutral-700 text-neutral-300'
       <div v-if="activeLabel" class="flex items-center gap-2 pb-2 pl-4 pr-2 text-sm text-neutral-400">
         <p class="min-w-0 flex-1 truncate">
           <span class="text-neutral-200">{{ activeLabel }}</span>
-          <template v-if="artists.count.value !== null"> · {{ artists.count.value }} artists</template>
+          <template v-if="artists.count.value !== null"> · {{ t('count.artists', { count: artists.count.value }) }}</template>
         </p>
         <button type="button" class="min-h-11 shrink-0 rounded-full px-3 font-medium text-neutral-300 active:bg-neutral-800" @click="clearFilters">
-          Clear
+          {{ t('common.clear') }}
         </button>
       </div>
       <p v-else-if="artists.count.value !== null" class="px-4 pb-2 text-sm text-neutral-400">
-        {{ artists.count.value }} artists
+        {{ t('count.artists', { count: artists.count.value }) }}
       </p>
       <section
         v-for="g in artistGroups"
@@ -445,14 +471,14 @@ const chipOff = 'border-neutral-700 text-neutral-300'
 
     <template v-else>
       <p v-if="creditsError" class="flex items-center justify-center gap-3 px-4 py-10 text-sm text-neutral-400">
-        Couldn't load {{ roleLabel?.toLowerCase() }}
+        {{ t('common.couldntLoad') }}
         <button type="button" class="min-h-11 rounded-full bg-neutral-800 px-4 text-neutral-100" @click="loadCredits(role as CreditRole)">
-          Retry
+          {{ t('common.retry') }}
         </button>
       </p>
-      <p v-else-if="!credits[role]" class="px-4 py-10 text-center text-neutral-400">Loading…</p>
+      <p v-else-if="!credits[role]" class="px-4 py-10 text-center text-neutral-400">{{ t('common.loading') }}</p>
       <template v-else>
-        <p class="px-4 pb-2 text-sm text-neutral-400">{{ credits[role]?.length }} {{ roleLabel?.toLowerCase() }}</p>
+        <p class="px-4 pb-2 text-sm text-neutral-400">{{ t(role === 'composers' ? 'count.composers' : 'count.otherArtists', { count: credits[role]?.length ?? 0 }) }}</p>
         <section
           v-for="g in creditGroups"
           :key="g.section?.start ?? 'all'"

@@ -2,7 +2,7 @@ import { ref, computed } from 'vue'
 import { createStore } from './dev-store'
 import { lmsCommand, lmsQuery } from '@/lms/client'
 import { isStalled, isWaiting, playsOnPowerOn, waitingSince, withPlayOnPowerOn, type WaitTimes } from '@/lms/playback'
-import { movedIndex } from '@/lms/queue'
+import { movedIndex, playNextMoves } from '@/lms/queue'
 import type { LmsCommand, Player, PlayersResponse, PlayTarget, StatusResponse, SyncGroupsResponse, Track } from '@/lms/types'
 
 const TRACK_TAGS = 'tags:acdelKorsITuxNR'
@@ -378,7 +378,7 @@ function usePlayerStore() {
     if (refreshAfter) await refresh()
   }
 
-  function editQueue(change: (items: Track[]) => void, update: Partial<StatusResponse>, command: LmsCommand) {
+  function editQueue(change: (items: Track[]) => void, update: Partial<StatusResponse>, commands: LmsCommand[]) {
     const id = activeId.value
     const items = [...queue.value]
     change(items)
@@ -387,7 +387,10 @@ function usePlayerStore() {
     patch(memberIds(), update)
     queueEditsPending++
     const run = queueEdits
-      .then(() => send(id, command))
+      .then(async () => {
+        for (const command of commands) await send(id, command, false)
+        await refresh()
+      })
       .finally(async () => {
         if (--queueEditsPending) return
         queueKey = ''
@@ -506,24 +509,35 @@ function usePlayerStore() {
         queueLoading.value = false
       }
     },
-    removeFromQueue(index: number) {
+    removeFromQueue(indices: number[]) {
       const cur = getters.currentIndex.value
       const total = getters.queueTotal.value
+      // Last first, so each removal leaves the positions still to go unchanged
+      const last = [...indices].sort((a, b) => b - a)
       return editQueue(
-        (items) => items.splice(index, 1),
-        { playlist_cur_index: cur > index ? cur - 1 : cur, playlist_tracks: Math.max(0, total - 1) },
-        ['playlist', 'delete', index],
+        (items) => last.forEach((i) => items.splice(i, 1)),
+        { playlist_cur_index: cur - last.filter((i) => i < cur).length, playlist_tracks: Math.max(0, total - last.length) },
+        last.map((i) => ['playlist', 'delete', i]),
       )
     },
     moveInQueue(from: number, to: number) {
       return editQueue(
         (items) => items.splice(to, 0, ...items.splice(from, 1)),
         { playlist_cur_index: movedIndex(getters.currentIndex.value, from, to) },
-        ['playlist', 'move', from, to],
+        [['playlist', 'move', from, to]],
+      )
+    },
+    playNextInQueue(indices: number[]) {
+      const cur = getters.currentIndex.value
+      const moves = playNextMoves(cur, indices)
+      return editQueue(
+        (items) => moves.forEach(([from, to]) => items.splice(to, 0, ...items.splice(from, 1))),
+        { playlist_cur_index: moves.reduce((at, [from, to]) => movedIndex(at, from, to), cur) },
+        moves.map(([from, to]) => ['playlist', 'move', from, to]),
       )
     },
     clearQueue() {
-      return editQueue((items) => items.splice(0), { playlist_tracks: 0, mode: 'stop' }, ['playlist', 'clear'])
+      return editQueue((items) => items.splice(0), { playlist_tracks: 0, mode: 'stop' }, [['playlist', 'clear']])
     },
     seek(seconds: number) {
       patch(memberIds(), { time: seconds })
@@ -611,7 +625,7 @@ function usePlayerStore() {
     // Random Mix plugin: LMS keeps topping up the queue from the library until it's stopped
     // `genres` limits the mix to those genre names; none means every genre. RandomPlay keeps the choice as its
     // own setting, so this replaces whatever genres were picked for it elsewhere
-    async randomMix(kind: 'tracks' | 'albums' | 'contributors' | 'disable', genres: string[] = []): Promise<boolean> {
+    async randomMix(kind: 'tracks' | 'albums' | 'contributors' | 'disable', genres: string[] = [], library?: string | null): Promise<boolean> {
       const id = commandTarget()
       if (!id) return false
       if (kind === 'disable') {
@@ -621,6 +635,8 @@ function usePlayerStore() {
       }
       patch(memberIds(), { randomplay: 1, mode: 'play' })
       await whileStarting(async () => {
+        // One setting for every room's mix, so it's set each time; left alone when there are no library views
+        if (library !== undefined) await send(id, ['randomplaychooselibrary', library ?? 0], false)
         await send(id, ['randomplaygenreselectall', genres.length ? 0 : 1], false)
         for (const genre of genres) await send(id, ['randomplaychoosegenre', genre, 1], false)
         await send(id, ['randomplay', kind])
@@ -643,6 +659,23 @@ function usePlayerStore() {
     ): Promise<boolean> {
       // Only load starts something new; queueing returns as soon as LMS has the list
       return cmd === 'load' ? whileStarting(() => playItemsNow(cmd, target, opts)) : playItemsNow(cmd, target, opts)
+    },
+    // Hands a room's queue and position to another room. The new room joins before the old one leaves, so LMS
+    // carries on from the same place; it also adopts this queue even if it was playing something of its own
+    async moveMusic(fromId: string, toId: string) {
+      const from = rooms.value.find((r) => r.id === fromId)
+      const anchor = from?.members.find((m) => m.connected)?.id
+      const targets = (rooms.value.find((r) => r.id === toId)?.members ?? []).filter((m) => m.connected).map((m) => m.id)
+      if (!from || !anchor || !targets.length) return
+      const leaving = from.members.map((m) => m.id)
+      for (const id of targets) {
+        await send(anchor, ['sync', id], false)
+        // LMS stops when the last switched-on player leaves, so these must be on first
+        await send(id, ['power', 1], false)
+      }
+      for (const id of leaving) await send(id, ['sync', '-'], false)
+      if (activeId.value && leaving.includes(activeId.value)) actions.selectPlayer(targets[0])
+      await refresh()
     },
     // Makes `selected` the set of players in `roomId`'s group. Players are added before others leave,
     // so moving playback to an entirely different set of rooms keeps the playlist

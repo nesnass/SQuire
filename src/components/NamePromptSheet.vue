@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
+import { t } from '@/i18n'
 import BottomSheet from './BottomSheet.vue'
 import type { NamePromptContent } from './overlays'
 
@@ -25,7 +26,7 @@ async function submit(close: () => void) {
     error.value = await props.content.submit(value)
     if (!error.value) close()
   } catch {
-    error.value = "Couldn't reach the server"
+    error.value = t('common.noServer')
   } finally {
     busy.value = false
   }

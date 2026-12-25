@@ -45,6 +45,9 @@ export interface NamePromptContent {
 export const actionSheet = ref<ActionSheetContent | null>(null)
 export const playlistPicker = ref<PlaylistPickerContent | null>(null)
 export const confirmSheet = ref<ConfirmContent | null>(null)
+export const settingsOpen = ref(false)
+// The player whose alarms are open
+export const alarmsFor = ref<{ id: string; name: string } | null>(null)
 export const namePrompt = ref<NamePromptContent | null>(null)
 // Bumped when a playlist changes, so lists showing playlists reload
 export const playlistsVersion = ref(0)

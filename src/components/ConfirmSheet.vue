@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { t } from '@/i18n'
 import BottomSheet from './BottomSheet.vue'
 import { showToast, type ConfirmContent } from './overlays'
 
@@ -13,7 +14,7 @@ async function confirm(close: () => void) {
     await props.content.run()
     close()
   } catch {
-    showToast("Couldn't reach the server")
+    showToast(t('common.noServer'))
   } finally {
     busy.value = false
   }
@@ -36,7 +37,7 @@ async function confirm(close: () => void) {
             {{ props.content.confirmLabel }}
           </button>
           <button type="button" class="min-h-12 rounded-xl bg-neutral-800 font-semibold active:bg-neutral-700" @click="close">
-            Cancel
+            {{ t('common.cancel') }}
           </button>
         </div>
       </div>

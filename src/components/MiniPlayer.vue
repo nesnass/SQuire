@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { t } from '@/i18n'
 import usePlayerStore from '@/store/usePlayerStore'
 import { artworkUrl } from '@/lms/format'
 import Icon from './Icon.vue'
@@ -39,18 +40,18 @@ function onTouchEnd(event: TouchEvent) {
         />
         <span v-else class="size-11 shrink-0 rounded-lg bg-neutral-700" />
         <span class="min-w-0">
-          <span class="sr-only">Open now playing: </span>
+          <span class="sr-only">{{ t('nowPlaying.open') }}: </span>
           <span class="block truncate text-sm font-semibold">{{ getters.activeLabel.value }}</span>
           <span class="block truncate text-sm text-neutral-400">
-            <template v-if="getters.starting.value">Starting…</template>
-            <template v-else>{{ track ? [track.title, track.artist].filter(Boolean).join(' · ') : 'Nothing queued' }}</template>
+            <template v-if="getters.starting.value">{{ t('nowPlaying.starting') }}</template>
+            <template v-else>{{ track ? [track.title, track.artist].filter(Boolean).join(' · ') : t('nowPlaying.nothingQueued') }}</template>
           </span>
         </span>
       </button>
       <button
         type="button"
         class="grid size-11 shrink-0 place-items-center rounded-full active:bg-neutral-700 disabled:opacity-40"
-        :aria-label="getters.isPlaying.value ? 'Pause' : 'Play'"
+        :aria-label="getters.isPlaying.value ? t('play.pause') : t('play.play')"
         :disabled="props.offline"
         @click="actions.togglePlay()"
       >
@@ -61,7 +62,7 @@ function onTouchEnd(event: TouchEvent) {
         v-if="mode === 'podcast'"
         type="button"
         class="grid size-11 shrink-0 place-items-center rounded-full active:bg-neutral-700 disabled:opacity-40"
-        aria-label="Forward 30 seconds"
+        :aria-label="t('nowPlaying.forward', { seconds: 30 })"
         :disabled="props.offline || !getters.status.value?.can_seek"
         @click="next"
       >
@@ -71,7 +72,7 @@ function onTouchEnd(event: TouchEvent) {
         v-else-if="mode === 'track' || nextStation"
         type="button"
         class="grid size-11 shrink-0 place-items-center rounded-full active:bg-neutral-700 disabled:opacity-40"
-        :aria-label="mode === 'radio' ? `Next station: ${nextStation?.name}` : 'Next track'"
+        :aria-label="mode === 'radio' ? t('nowPlaying.nextStation', { name: nextStation?.name ?? '' }) : t('nowPlaying.nextTrack')"
         :disabled="props.offline"
         @click="next"
       >

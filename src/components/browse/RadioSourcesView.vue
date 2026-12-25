@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { t } from '@/i18n'
 import { imageUrl } from '@/lms/format'
 import { fetchRadioSources, type RadioSource } from '@/lms/menus'
 import Icon from '../Icon.vue'
@@ -23,11 +24,11 @@ onMounted(async () => {
 
 <template>
   <article class="pb-6">
-    <BackHeader title="Find stations" />
-    <h1 ref="heading" tabindex="-1" class="px-4 pt-2 text-3xl font-bold outline-none">Find stations</h1>
-    <p class="px-4 pt-1 pb-3 text-sm text-neutral-400">Add a station to your Library from its ⋯ menu.</p>
-    <p v-if="failed" class="px-4 py-10 text-center text-neutral-400">Couldn't load radio</p>
-    <p v-else-if="!sources" class="px-4 py-10 text-center text-neutral-400">Loading…</p>
+    <BackHeader :title="t('radio.find')" />
+    <h1 ref="heading" tabindex="-1" class="px-4 pt-2 text-3xl font-bold outline-none">{{ t('radio.find') }}</h1>
+    <p class="px-4 pt-1 pb-3 text-sm text-neutral-400">{{ t('radio.findHint') }}</p>
+    <p v-if="failed" class="px-4 py-10 text-center text-neutral-400">{{ t('radio.couldntLoad') }}</p>
+    <p v-else-if="!sources" class="px-4 py-10 text-center text-neutral-400">{{ t('common.loading') }}</p>
     <ul v-else>
       <li v-for="r in sources" :key="r.menu">
         <button

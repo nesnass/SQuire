@@ -205,12 +205,13 @@ export interface Period {
 
 export type PlayTarget =
   // A comma-separated list plays several albums; a genre narrows them to its tracks
-  | { album_id: number | string; genre_id?: number | string }
-  | { artist_id: number }
+  // library_id keeps only the tracks in one library view
+  | { album_id: number | string; genre_id?: number | string; library_id?: string }
+  | { artist_id: number; library_id?: string }
   // A comma-separated list plays several tracks in order
   | { track_id: number | string }
   // Everything in some genres (a comma-separated list)
-  | { genre_id: number | string }
+  | { genre_id: number | string; library_id?: string }
   | { playlist_id: number }
   // Plugin menus (favourites, podcasts, radio) play through `<menu> playlist play item_id:…`
   | { menu: string; item_id: string }
