@@ -9,9 +9,10 @@ const emit = defineEmits<{ close: []; queue: []; outputs: [roomId: string]; go: 
 
 <template>
   <BottomSheet :label="t('nowPlaying.title')" full @close="emit('close')">
-    <template #default="{ close }">
+    <template #default="{ close, pull }">
       <NowPlayingBody
         closable
+        :pull="pull"
         @close="close"
         @queue="emit('queue')"
         @outputs="emit('outputs', $event)"

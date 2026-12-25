@@ -1,6 +1,13 @@
 // Tracks open sheets so Escape only closes the topmost one
 const stack: symbol[] = []
 
+// Drags a sheet down from its content; `end` closes it when pulled far or fast enough
+export interface SheetPull {
+  by(y: number): void
+  end(speed: number): void
+  cancel(): void
+}
+
 export function pushSheet(): symbol {
   const id = Symbol('sheet')
   stack.push(id)

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { completes, startDrag, type Drag } from './drag'
 import { openLayer } from './history'
-import { isTopSheet, popSheet, pushSheet } from './sheetStack'
+import { isTopSheet, popSheet, pushSheet, type SheetPull } from './sheetStack'
 
 const props = defineProps<{ label: string; full?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -12,7 +13,7 @@ const shown = ref(false)
 const panel = ref<HTMLElement | null>(null)
 const dragY = ref(0)
 const dragging = ref(false)
-let dragStart = 0
+let drag: Drag | null = null
 let opener: HTMLElement | null = null
 const id = pushSheet()
 
@@ -36,17 +37,39 @@ function onKey(event: KeyboardEvent) {
 function onPointerDown(event: PointerEvent) {
   // Capturing the pointer sends the click to the handle instead of a button in the header, so buttons don't start drags
   if ((event.target as Element).closest('button, a, input')) return
-  dragStart = event.clientY
+  drag = startDrag(event.clientX, event.clientY, event.timeStamp)
   dragging.value = true
   ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
 }
 function onPointerMove(event: PointerEvent) {
-  if (dragging.value) dragY.value = Math.max(0, event.clientY - dragStart)
+  if (!drag) return
+  drag.move(event.clientX, event.clientY, event.timeStamp)
+  pull.by(drag.dy)
 }
-function onPointerUp() {
-  if (dragY.value > DISMISS_PX) close()
-  else dragY.value = 0
-  dragging.value = false
+function onPointerUp(event: PointerEvent) {
+  if (drag) pull.end(drag.speed(event.timeStamp).y)
+  drag = null
+}
+function onPointerCancel() {
+  drag = null
+  pull.cancel()
+}
+
+// Also handed to the content, so a sheet can be pulled down by more than its header
+const pull: SheetPull = {
+  by(y) {
+    dragging.value = true
+    dragY.value = Math.max(0, y)
+  },
+  end(speed) {
+    dragging.value = false
+    if (completes(dragY.value, speed, DISMISS_PX)) close()
+    else dragY.value = 0
+  },
+  cancel() {
+    dragging.value = false
+    dragY.value = 0
+  },
 }
 
 onMounted(() => {
@@ -102,13 +125,13 @@ onBeforeUnmount(() => {
             @pointerdown="onPointerDown"
             @pointermove="onPointerMove"
             @pointerup="onPointerUp"
-            @pointercancel="onPointerUp"
+            @pointercancel="onPointerCancel"
           >
             <div class="mx-auto mt-2 h-1 w-10 rounded-full bg-neutral-600" aria-hidden="true" />
             <slot name="header" :close="close" />
           </div>
           <div data-scroller class="min-h-0 flex-1 overflow-y-auto">
-            <slot :close="close" />
+            <slot :close="close" :pull="pull" />
           </div>
         </section>
       </Transition>

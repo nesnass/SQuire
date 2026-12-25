@@ -14,12 +14,14 @@ import type { Route } from './browse/nav'
 import { addToPlaylistAction, usePlayActions } from './browse/playActions'
 import { hostStreamText } from '@/native/lyrplay'
 import { shortcutsOn } from '@/settings'
+import { reducedMotion, startDrag, type Drag } from './drag'
+import type { SheetPull } from './sheetStack'
 import { shortcutFor, takesKey } from './shortcuts'
 import { useTransport } from './useTransport'
 import { actionSheet, type SheetAction } from './overlays'
 
 // Shared by the now playing sheet (phone) and the wide-screen side column, which has no close button
-const props = defineProps<{ closable?: boolean }>()
+const props = defineProps<{ closable?: boolean; pull?: SheetPull }>()
 const emit = defineEmits<{ close: []; queue: []; outputs: [roomId: string]; go: [route: Route] }>()
 const { getters, actions } = usePlayerStore()
 
@@ -193,20 +195,64 @@ function onSeek(event: Event) {
   dragPosition.value = null
 }
 
-// Horizontal swipe on the artwork skips; the buttons below remain the primary control.
-// Mostly vertical moves are scrolling the lyrics, so they never skip
-let touchStart: { x: number; y: number } | null = null
-function onTouchStart(event: TouchEvent) {
-  touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY }
+// Dragging the artwork sideways skips, and pulling it down closes the sheet; the buttons remain the primary
+// controls. The cover follows the finger and uncovers what letting go will do, so a skip can be called off:
+// it changes the music for everyone in the room
+const coverX = ref(0)
+const coverDragging = ref(false)
+const willSkip = computed(() => Math.abs(coverX.value) > SWIPE_PX)
+let coverDrag: Drag | null = null
+let axis: 'x' | 'y' | null = null
+
+// A radio station that isn't saved, or the only one saved, has nowhere to skip to
+function canSkip(forward: boolean) {
+  return mode.value !== 'radio' || Boolean(forward ? nextStation.value : previousStation.value)
 }
+
+function onTouchStart(event: TouchEvent) {
+  if (event.touches.length > 1) return cancelTouch()
+  coverDrag = startDrag(event.touches[0].clientX, event.touches[0].clientY, event.timeStamp)
+  axis = null
+}
+
+function onTouchMove(event: TouchEvent) {
+  if (!coverDrag) return
+  coverDrag.move(event.touches[0].clientX, event.touches[0].clientY, event.timeStamp)
+  const { dx, dy } = coverDrag
+  if (!axis) {
+    if (Math.abs(dx) > Math.abs(dy)) axis = 'x'
+    else if (dy > 0 && canPull(event)) axis = 'y'
+    // Anything else is scrolling, which belongs to the browser
+    else return void (coverDrag = null)
+  }
+  event.preventDefault()
+  if (axis === 'y') return props.pull?.by(dy)
+  coverDragging.value = true
+  coverX.value = canSkip(dx < 0) ? dx : 0
+}
+
+function canPull(event: TouchEvent): boolean {
+  if (!props.pull || showLyrics.value) return false
+  // On a short screen the controls scroll, and the pull only takes over at the top
+  return !(event.currentTarget as HTMLElement).closest('[data-scroller]')?.scrollTop
+}
+
 function onTouchEnd(event: TouchEvent) {
-  if (!touchStart) return
-  const dx = event.changedTouches[0].clientX - touchStart.x
-  const dy = event.changedTouches[0].clientY - touchStart.y
-  touchStart = null
-  if (Math.abs(dx) < Math.abs(dy) * 2) return
-  if (dx < -SWIPE_PX) next()
-  else if (dx > SWIPE_PX) previous()
+  if (coverDrag && axis === 'y') props.pull?.end(coverDrag.speed(event.timeStamp).y)
+  if (axis === 'x' && willSkip.value) {
+    if (coverX.value < 0) next()
+    else previous()
+  }
+  axis = null
+  cancelTouch()
+}
+
+function cancelTouch() {
+  if (axis === 'y') props.pull?.cancel()
+  coverDrag = null
+  axis = null
+  coverDragging.value = false
+  coverX.value = 0
 }
 </script>
 
@@ -246,45 +292,62 @@ function onTouchEnd(event: TouchEvent) {
       <div
         class="relative mx-auto aspect-square w-full max-w-[min(100%,42dvh)] overflow-hidden rounded-2xl bg-neutral-800 shadow-2xl"
         @touchstart.passive="onTouchStart"
+        @touchmove="onTouchMove"
         @touchend="onTouchEnd"
+        @touchcancel="cancelTouch"
       >
-        <template v-if="showLyrics">
-          <img v-if="art" :src="art" alt="" class="absolute inset-0 size-full scale-110 object-cover opacity-30 blur-2xl" draggable="false" />
-          <!-- A tap anywhere returns to the cover; the hidden button is the same for keyboards and screen readers -->
-          <div
-            role="region"
-            :aria-label="t('nowPlaying.lyrics')"
-            class="relative size-full overflow-y-auto overscroll-contain p-6 text-lg leading-relaxed font-semibold whitespace-pre-line"
-            :class="lyrics ? 'text-neutral-50' : 'grid place-items-center text-center text-base text-neutral-300'"
-            @click="showLyrics = false"
-          >
-            {{ lyricsText }}
-          </div>
-          <button type="button" class="sr-only" @click="showLyrics = false">{{ t('nowPlaying.showCover') }}</button>
-        </template>
-        <template v-else>
-          <!-- On wide screens the cover opens cover view; on a phone a tap shows the lyrics, when there are some -->
-          <button
-            v-if="art"
-            type="button"
-            class="hidden size-full md:block md:cursor-zoom-in"
-            :aria-label="t('nowPlaying.showCoverFull')"
-            @click="enterCoverView"
-          >
-            <img :src="art" alt="" class="size-full object-cover" draggable="false" />
-          </button>
-          <button v-if="lyrics" type="button" class="size-full md:hidden" :aria-label="t('nowPlaying.showLyrics')" @click="showLyrics = true">
-            <img v-if="art" :src="art" alt="" class="size-full object-cover" draggable="false" />
-          </button>
-          <img v-else-if="art" :src="art" alt="" class="size-full object-cover md:hidden" draggable="false" />
-          <span
-            v-if="lyrics"
-            class="pointer-events-none absolute right-3 bottom-3 grid size-8 place-items-center rounded-full bg-black/60 text-white md:hidden"
-            aria-hidden="true"
-          >
-            <Icon name="lyrics" class="size-4" />
-          </span>
-        </template>
+        <span
+          v-if="coverX"
+          class="absolute inset-y-0 grid w-15 place-items-center"
+          :class="[coverX < 0 ? 'right-0' : 'left-0', willSkip ? 'text-accent' : 'text-neutral-500']"
+          aria-hidden="true"
+        >
+          <SkipIcon v-if="mode === 'podcast'" :seconds="coverX < 0 ? 30 : 15" :forward="coverX < 0" class="size-8" />
+          <Icon v-else :name="coverX < 0 ? 'next' : 'previous'" class="size-8" />
+        </span>
+        <div
+          class="relative size-full"
+          :class="{ 'transition-transform duration-200 motion-reduce:transition-none': !coverDragging }"
+          :style="coverX && !reducedMotion() ? { transform: `translateX(${coverX}px)` } : undefined"
+        >
+          <template v-if="showLyrics">
+            <img v-if="art" :src="art" alt="" class="absolute inset-0 size-full scale-110 object-cover opacity-30 blur-2xl" draggable="false" />
+            <!-- A tap anywhere returns to the cover; the hidden button is the same for keyboards and screen readers -->
+            <div
+              role="region"
+              :aria-label="t('nowPlaying.lyrics')"
+              class="relative size-full overflow-y-auto overscroll-contain p-6 text-lg leading-relaxed font-semibold whitespace-pre-line"
+              :class="lyrics ? 'text-neutral-50' : 'grid place-items-center text-center text-base text-neutral-300'"
+              @click="showLyrics = false"
+            >
+              {{ lyricsText }}
+            </div>
+            <button type="button" class="sr-only" @click="showLyrics = false">{{ t('nowPlaying.showCover') }}</button>
+          </template>
+          <template v-else>
+            <!-- On wide screens the cover opens cover view; on a phone a tap shows the lyrics, when there are some -->
+            <button
+              v-if="art"
+              type="button"
+              class="hidden size-full md:block md:cursor-zoom-in"
+              :aria-label="t('nowPlaying.showCoverFull')"
+              @click="enterCoverView"
+            >
+              <img :src="art" alt="" class="size-full object-cover" draggable="false" />
+            </button>
+            <button v-if="lyrics" type="button" class="size-full md:hidden" :aria-label="t('nowPlaying.showLyrics')" @click="showLyrics = true">
+              <img v-if="art" :src="art" alt="" class="size-full object-cover" draggable="false" />
+            </button>
+            <img v-else-if="art" :src="art" alt="" class="size-full object-cover md:hidden" draggable="false" />
+            <span
+              v-if="lyrics"
+              class="pointer-events-none absolute right-3 bottom-3 grid size-8 place-items-center rounded-full bg-black/60 text-white md:hidden"
+              aria-hidden="true"
+            >
+              <Icon name="lyrics" class="size-4" />
+            </span>
+          </template>
+        </div>
       </div>
 
       <div class="min-w-0">
@@ -470,7 +533,7 @@ function onTouchEnd(event: TouchEvent) {
         @keydown.enter.prevent="exitCoverView"
         @keydown.space.prevent="exitCoverView"
         @pointermove="showBar"
-        @touchstart.passive="showBar"
+        @touchstart.passive.stop="showBar"
       >
         <img :src="art" alt="" class="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-3xl" aria-hidden="true" />
         <!-- Crossfades when the track changes -->
