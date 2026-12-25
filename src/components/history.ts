@@ -17,13 +17,17 @@ export interface HistoryApi {
   back(): void
 }
 
-export function createHistory(history: HistoryApi, target: Pick<Window, 'addEventListener'>) {
+// LyrPlay up to 1.8.2 has its own back swipe, which can finish just after Squire's has closed the same level
+const DOUBLE_BACK_MS = 700
+
+export function createHistory(history: HistoryApi, target: Pick<Window, 'addEventListener'>, now = () => performance.now()) {
   const layers: Layer[] = []
   // Whether our entry is the current one; a reload can land on it with nothing open
   let armed = Boolean((history.state as { squire?: unknown } | null)?.squire)
   // A popstate we caused by removing our entry; it must not close anything
   let unwinding = false
   let scheduled = false
+  let swipedAt = -Infinity
 
   function topActive(): Layer | undefined {
     for (let i = layers.length - 1; i >= 0; i--) if (layers[i].active()) return layers[i]
@@ -54,7 +58,7 @@ export function createHistory(history: HistoryApi, target: Pick<Window, 'addEven
   target.addEventListener('popstate', () => {
     armed = false
     if (unwinding) unwinding = false
-    else topActive()?.close()
+    else if (now() - swipedAt > DOUBLE_BACK_MS) topActive()?.close()
     scheduleSync()
   })
 
@@ -73,6 +77,10 @@ export function createHistory(history: HistoryApi, target: Pick<Window, 'addEven
         scheduleSync()
       }
     },
+    // A swipe is about to close a level; a Back that follows at once is the same swipe seen by the app
+    swiped() {
+      swipedAt = now()
+    },
     // After a tab switch, which changes which stack levels are active
     sync: scheduleSync,
   }
@@ -82,6 +90,10 @@ const shared = typeof window === 'undefined' ? null : createHistory(window.histo
 
 export function openLayer(layer: Layer): () => void {
   return shared?.open(layer) ?? (() => undefined)
+}
+
+export function markSwiped(): void {
+  shared?.swiped()
 }
 
 export function syncLayers(): void {

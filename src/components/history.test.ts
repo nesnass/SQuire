@@ -127,4 +127,24 @@ describe('history layers', () => {
     await settle()
     expect(b.depth()).toBe(0)
   })
+
+  it('ignores a back that follows a swipe, keeping the next level open and closable', async () => {
+    let time = 0
+    const b = fakeBrowser()
+    const h = createHistory(b.history, b.target, () => time)
+    const lower = layer()
+    const top = layer()
+    lower.l.release = h.open(lower.def)
+    top.l.release = h.open(top.def)
+    await settle()
+    h.swiped()
+    top.def.close()
+    b.history.back()
+    await settle()
+    expect(lower.l.closed).toBe(0)
+    time = 1000
+    b.history.back()
+    await settle()
+    expect(lower.l.closed).toBe(1)
+  })
 })

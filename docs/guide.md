@@ -169,7 +169,9 @@ Each is a shortcut for something you can also tap.
 | Do this | To |
 | --- | --- |
 | Swipe up on the bar at the bottom | Open Now playing |
-| Swipe left or right on the cover | Next or previous |
-| Drag the top of a panel down | Close it |
+| Drag the cover left or right | Next or previous. The icon lights up when letting go will skip; drag back to call it off |
+| Drag the cover down | Close Now playing |
+| Drag or flick the top of a panel down | Close it |
+| Swipe in from the left edge, in LyrPlay | Go back |
 | Slide along the letters at the right edge | Jump through a list |
 | Drag a song's handle while editing | Reorder |

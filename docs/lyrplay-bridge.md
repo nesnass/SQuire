@@ -78,6 +78,7 @@ Turn on **Open Squire in LyrPlay** (LMS Settings → Advanced → Squire), and i
 2. Hardware volume buttons: turn on LyrPlay's hardware volume buttons setting (off by default), stop playback on the phone, and select another room. The phone's side buttons then change that room's volume. LyrPlay leaves the buttons alone while the phone itself is playing or buffering, while the app is in the background, in Player Focus mode, and for players with fixed volume output.
 3. Toggling airplane mode while LyrPlay plays brings the UI back, with LyrPlay still selected.
 4. Player Focus: turn on LyrPlay's iOS Player Focus setting (off by default). Rooms then shows only the phone's own room, and it stays selected.
+5. Open an album, then its artist, and swipe in from the left edge. The page follows the finger and goes back one level, not two. Check on 1.8.2, which has its own back swipe, and on 1.8.3, which doesn't.
 
 ## Watching LyrPlay releases
 

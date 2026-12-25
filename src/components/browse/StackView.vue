@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, provide, ref } from 'vue'
-import { openLayer } from '../history'
+import { onBeforeUnmount, provide, ref, watch } from 'vue'
+import { markSwiped, openLayer } from '../history'
+import { anySheetOpen } from '../sheetStack'
+import { useEdgeSwipe } from '../useEdgeSwipe'
 import AlbumView from './AlbumView.vue'
 import ArtistView from './ArtistView.vue'
 import CreditsView from './CreditsView.vue'
@@ -35,6 +37,20 @@ function pop() {
 provide(NAV, { push, pop })
 
 const root = ref<HTMLElement | null>(null)
+const frame = ref<HTMLElement | null>(null)
+
+const swipe = useEdgeSwipe({
+  width: () => frame.value?.clientWidth ?? window.innerWidth,
+  canStart: () => props.active && stack.value.length > 0 && !entering.value && !anySheetOpen(),
+  back: () => {
+    markSwiped()
+    pop()
+  },
+})
+// The level under the finger may close some other way mid-swipe, such as by the app's own back swipe
+watch(() => stack.value.length, swipe.reset, { flush: 'sync' })
+// The level underneath shows while one slides over it, either way
+const uncovering = () => entering.value || swipe.offset.value !== null
 
 // Same as an iOS tab bar: the first tap goes back to the top level, the next scrolls it to the top
 function reselect() {
@@ -50,7 +66,7 @@ defineExpose({ reselect, push })
 
 function visible(i: number): boolean {
   const top = stack.value.length - 1
-  return i === top || (entering.value && i === top - 1)
+  return i === top || (uncovering() && i === top - 1)
 }
 
 function routeId(route: Route) {
@@ -68,12 +84,12 @@ function routeId(route: Route) {
        Hidden levels use a class, not v-show, which TransitionGroup would animate.
        Clipped rather than hidden: views focus their heading while still off to the side, and focus would
        scroll an overflow-hidden box sideways mid-slide -->
-  <div class="relative h-full overflow-clip">
+  <div ref="frame" class="relative h-full overflow-clip">
     <div
       ref="root"
       data-scroller
       class="absolute inset-0 overflow-y-auto"
-      :class="{ hidden: stack.length && !(entering && stack.length === 1) }"
+      :class="{ hidden: stack.length && !(uncovering() && stack.length === 1) }"
     >
       <slot />
     </div>
@@ -90,7 +106,8 @@ function routeId(route: Route) {
         :key="`${i}:${route.kind}:${routeId(route)}`"
         data-scroller
         class="absolute inset-0 overflow-y-auto bg-neutral-950 shadow-2xl"
-        :class="{ hidden: !visible(i) }"
+        :class="{ hidden: !visible(i), 'transition-transform duration-200 ease-out': swipe.settling.value }"
+        :style="i === stack.length - 1 && swipe.offset.value !== null ? { transform: `translateX(${swipe.offset.value}px)` } : undefined"
       >
         <AlbumView v-if="route.kind === 'album'" :album="route.album" />
         <ArtistView v-else-if="route.kind === 'artist'" :id="route.id" :name="route.name" />

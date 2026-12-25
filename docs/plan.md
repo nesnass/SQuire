@@ -164,7 +164,7 @@ missed.
 
 | # | Change | Cost |
 |---|---|---|
-| 4.1 | Gestures: cover and sheet feedback, edge-swipe back, long-press menus, skip on the mini player, swipe to remove ([LyrPlay #160](https://github.com/mtxmiller/LyrPlay/issues/160)) | 3–4 days, in parts |
+| 4.1 | Gestures: long-press menus, skip on the mini player, swipe to remove ([LyrPlay #160](https://github.com/mtxmiller/LyrPlay/issues/160)) | About 2 days, in parts |
 | 4.2 | Localisation ([LyrPlay #9](https://github.com/mtxmiller/LyrPlay/issues/9)) | 1–2 days, then translators |
 
 Not planned: Wake-on-LAN ([LyrPlay #38](https://github.com/mtxmiller/LyrPlay/issues/38)). A sleeping server
@@ -406,8 +406,14 @@ returns to the controls; play/pause works from the bottom bar without leaving th
 only phone gesture is swiping between Browse, Now playing and Queue. LyrPlay's author pointed #160 at Material
 and is turning off WebKit's back/forward swipe in 1.8.3 because it brings stale page snapshots into view.
 
-Already built: swipe up on the mini player opens now playing, drag down closes a sheet, swipe on the artwork
-skips, drag reorders, the letter rail scrubs.
+Built: swipe up on the mini player opens now playing; a sheet closes when its header is dragged or flicked down,
+and now playing also when its cover is; the cover follows a sideways drag and skips on release past 60 px, so a
+skip can be called off; an edge swipe goes back in LyrPlay; drag reorders; the letter rail scrubs.
+
+The edge swipe (`useEdgeSwipe.ts`) is on only in LyrPlay, since browsers and Android have their own. LyrPlay 1.8.2
+and older have one too, and nothing tells the page which version it is in, so `history.ts` ignores a Back that
+arrives within 700 ms of Squire's swipe. Check on an iPhone whether a home-screen app has its own before
+turning it on there.
 
 Rules for every gesture:
 
@@ -417,34 +423,17 @@ Rules for every gesture:
 - Mostly vertical moves are scrolling and never trigger a horizontal gesture, as on the artwork today.
 - `motion-reduce`: nothing follows the finger; a completed gesture acts at once.
 
-In order, each shippable on its own:
+Next, in order, each shippable on its own:
 
-**a. Finish the gestures there are (about half a day).**
-
-- The cover follows the finger, so a skip can be seen coming and called off. Nothing moves today until release.
-- Pulling the cover down closes now playing on a phone; today only the header does.
-- A quick flick closes a sheet. `BottomSheet` counts distance only (100 px), so a short fast flick springs back.
-
-**b. Edge-swipe back (about a day).** What #160 asks for.
-
-- A drag starting within 20 px of the left edge moves the top `StackView` level with the finger; the level
-  under it is already mounted and shows behind. Release past a third of the width, or with enough speed,
-  finishes the slide and closes the level through `history.ts`; otherwise it springs back.
-- On only where nothing else owns the edge. LyrPlay's own swipe goes through `history.ts` today and closes the
-  right level, but over a stale snapshot; its author is turning it off in 1.8.3, which leaves none. Two at once
-  would go back twice, so this needs a way to tell the versions apart. Browsers and Android have their own.
-  Check on an iPhone whether a home-screen app does too before turning it on there.
-- Sheets keep their drag-down; the edge swipe doesn't close sheets.
-
-**c. Long-press for the ⋯ menu (half a day).** Holding a row or tile for 500 ms opens the same action sheet
+**a. Long-press for the ⋯ menu (half a day).** Holding a row or tile for 500 ms opens the same action sheet
 as its ⋯ button. Movement past 10 px cancels. `-webkit-touch-callout: none` and `user-select: none` on those
 elements so iOS's own menu doesn't appear.
 
-**d. Skip on the mini player (about an hour, after a).** The text follows the finger, with the cover's distance
+**b. Skip on the mini player (about an hour).** The text follows the finger, with the cover's distance
 and angle limits. A stray swipe changes the music for everyone in the room, so without that feedback it isn't
 worth having.
 
-**e. Swipe a queue row to remove it (about a day).** Swiping left uncovers a Remove button to tap. A full swipe
+**c. Swipe a queue row to remove it (about a day).** Swiping left uncovers a Remove button to tap. A full swipe
 doesn't remove by itself: LMS has no undo and no insert-at-index. Off in edit mode, where the row is a tick box.
 
 Left out:
@@ -453,8 +442,7 @@ Left out:
 - Swipe the room name to change room: easy to do unnoticed, and the next tap then plays in the wrong room.
 - Swiping between tabs, for the reasons above.
 
-Done when: a skip can be called off mid-swipe; in LyrPlay an edge swipe goes up exactly one level with the level
-visible underneath and a short swipe springs back; a long press opens the row's menu without iOS's callout;
+Done when: in LyrPlay, with 1.8.2 and 1.8.3, an edge swipe goes up exactly one level; a long press opens the row's menu without iOS's callout;
 vertical scrolling still works on every surface that has a gesture; each action is still reachable by tapping.
 
 ### 4.2 Localisation
