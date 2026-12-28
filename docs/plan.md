@@ -406,9 +406,13 @@ returns to the controls; play/pause works from the bottom bar without leaving th
 only phone gesture is swiping between Browse, Now playing and Queue. LyrPlay's author pointed #160 at Material
 and is turning off WebKit's back/forward swipe in 1.8.3 because it brings stale page snapshots into view.
 
-Built: swipe up on the mini player opens now playing; a sheet closes when its header is dragged or flicked down,
+Built: now playing follows the finger up from the mini player, whose cover grows into the large one, and back down
+(`nowPlayingCard.ts`); a sheet closes when its header is dragged or flicked down,
 and now playing also when its cover is; the cover follows a sideways drag and skips on release past 60 px, so a
 skip can be called off; an edge swipe goes back in LyrPlay; drag reorders; the letter rail scrubs.
+
+Whatever is let go carries on at the finger's speed and slows into place (`settle` in `drag.ts`), and can be caught
+again on the way, except a sheet that is closing.
 
 The edge swipe (`useEdgeSwipe.ts`) is on only in LyrPlay, since browsers and Android have their own. LyrPlay 1.8.2
 and older have one too, which acts only when there is a history entry to go back to, so `history.ts` adds none in

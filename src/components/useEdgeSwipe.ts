@@ -1,40 +1,51 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { host } from '@/native/lyrplay'
-import { completes, reducedMotion, startDrag, type Drag } from './drag'
+import { completes, reducedMotion, settle, startDrag, type Drag } from './drag'
 
 const EDGE_PX = 20
-const SETTLE_MS = 200
 
 // Swiping in from the left edge to go back. Only in LyrPlay: browsers have their own back swipe
 export function useEdgeSwipe(opts: { width: () => number; canStart: () => boolean; back: () => void }) {
   // How far the top level has been pulled; null while nothing is being pulled
   const offset = ref<number | null>(null)
-  const settling = ref(false)
   let drag: Drag | null = null
   let claimed = false
-  let timer: ReturnType<typeof setTimeout> | undefined
+  let leaving = false
+  let stop = () => {}
 
   function reset() {
-    clearTimeout(timer)
+    stop()
     drag = null
     claimed = false
-    settling.value = false
+    leaving = false
     offset.value = null
   }
 
-  function springBack() {
+  function release(to: number, speed: number, done: () => void) {
     drag = null
     claimed = false
-    if (!offset.value) return reset()
-    settling.value = true
-    offset.value = 0
-    timer = setTimeout(reset, SETTLE_MS)
+    stop()
+    stop = settle(offset.value ?? 0, to, speed, (x) => (offset.value = x), done)
+  }
+
+  function springBack() {
+    // Already let go, and on its way
+    if (!drag) return
+    if (offset.value === null) return reset()
+    release(0, 0, reset)
+  }
+
+  function goBack() {
+    opts.back()
+    reset()
   }
 
   function onStart(event: TouchEvent) {
     // A second finger is a pinch
     if (event.touches.length > 1) return springBack()
     const touch = event.touches[0]
+    // Swiping again before the last one has finished: that one is done
+    if (leaving) goBack()
     if (touch.clientX > EDGE_PX || !opts.canStart()) return
     reset()
     drag = startDrag(touch.clientX, touch.clientY, event.timeStamp)
@@ -55,10 +66,12 @@ export function useEdgeSwipe(opts: { width: () => number; canStart: () => boolea
 
   function onEnd(event: TouchEvent) {
     if (!drag || !claimed) return void (drag = null)
-    if (!completes(drag.dx, drag.speed(event.timeStamp).x, opts.width() / 3)) return springBack()
-    // Closed from where the finger left it; the level's own leave transition carries on from there
-    opts.back()
-    reset()
+    const speed = drag.speed(event.timeStamp).x
+    const back = completes(drag.dx, speed, opts.width() / 3)
+    if (offset.value === null) return back ? goBack() : reset()
+    if (!back) return release(0, speed, reset)
+    leaving = true
+    release(opts.width(), speed, goBack)
   }
 
   if (host.native) {
@@ -77,5 +90,5 @@ export function useEdgeSwipe(opts: { width: () => number; canStart: () => boolea
     })
   }
 
-  return { offset, settling, reset }
+  return { offset, reset }
 }

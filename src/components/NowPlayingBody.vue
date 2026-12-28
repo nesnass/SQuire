@@ -14,18 +14,21 @@ import type { Route } from './browse/nav'
 import { addToPlaylistAction, usePlayActions } from './browse/playActions'
 import { hostStreamText } from '@/native/lyrplay'
 import { shortcutsOn } from '@/settings'
-import { reducedMotion, startDrag, type Drag } from './drag'
+import { reducedMotion, settle, startDrag, type Drag } from './drag'
 import type { SheetPull } from './sheetStack'
 import { shortcutFor, takesKey } from './shortcuts'
 import { useTransport } from './useTransport'
 import { actionSheet, type SheetAction } from './overlays'
 
-// Shared by the now playing sheet (phone) and the wide-screen side column, which has no close button
-const props = defineProps<{ closable?: boolean; pull?: SheetPull }>()
+// Shared by the now playing sheet (phone) and the wide-screen side column, which has no close button. `awayBy` is set
+// while a copy of the cover travels to or from the mini player: 0 is in place here, 1 all the way there
+const props = defineProps<{ closable?: boolean; pull?: SheetPull; awayBy?: number }>()
 const emit = defineEmits<{ close: []; queue: []; outputs: [roomId: string]; go: [route: Route] }>()
 const { getters, actions } = usePlayerStore()
 
 const SWIPE_PX = 60
+// The travelling cover passes over the title row, which is gone by a quarter of the way
+const TITLE_FADE = 4
 
 const track = getters.currentTrack
 const art = computed(() => artworkUrl(track.value, 800))
@@ -111,6 +114,7 @@ onBeforeUnmount(() => {
   clearInterval(streamTimer)
   void wakeLock?.release()
   slide++
+  stopCover()
 })
 const shuffle = computed(() => Boolean(getters.status.value?.['playlist shuffle']))
 const repeat = computed(() => getters.status.value?.['playlist repeat'] ?? 0)
@@ -200,12 +204,12 @@ function onSeek(event: Event) {
 // controls. The cover follows the finger and uncovers what letting go will do, so a skip can be called off:
 // it changes the music for everyone in the room
 const coverX = ref(0)
-const coverDragging = ref(false)
 const willSkip = computed(() => Math.abs(coverX.value) > SWIPE_PX)
 const coverBox = ref<HTMLElement | null>(null)
 // Set while the old cover is on its way out and the new one in
 const coverSliding = ref(false)
 let slide = 0
+let stopCover = () => {}
 let pullOnly = false
 let coverDrag: Drag | null = null
 let axis: 'x' | 'y' | null = null
@@ -240,7 +244,7 @@ function onTouchMove(event: TouchEvent) {
   }
   event.preventDefault()
   if (axis === 'y') return props.pull?.by(dy)
-  coverDragging.value = true
+  stopCover()
   coverX.value = canSkip(dx < 0) ? dx : 0
 }
 
@@ -255,20 +259,20 @@ function onTouchEnd(event: TouchEvent) {
   if (axis === 'x' && willSkip.value) {
     const forward = coverX.value < 0
     const from = trackKey()
+    const speed = coverDrag?.speed(event.timeStamp).x ?? 0
     if (forward) next()
     else previous()
     // An episode only jumps ahead or back, so its cover springs back
     if (mode.value !== 'podcast' && !reducedMotion()) {
       coverDrag = null
       axis = null
-      return void slideOver(forward, from)
+      return void slideOver(forward, from, speed)
     }
   }
   axis = null
   cancelTouch()
 }
 
-const SLIDE_MS = 200
 const NEW_TRACK_WAIT_MS = 1500
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
@@ -294,27 +298,29 @@ function newCover(from: string): Promise<void> {
   })
 }
 
+function moveCover(to: number, speed = 0): Promise<void> {
+  stopCover()
+  return new Promise((resolve) => {
+    stopCover = settle(coverX.value, to, speed, (x) => (coverX.value = x), resolve)
+  })
+}
+
 // The old cover carries on out the way it was dragged, and the new one follows it in from the other side
-async function slideOver(forward: boolean, from: string) {
+async function slideOver(forward: boolean, from: string, speed: number) {
   const run = ++slide
   const width = coverBox.value?.clientWidth ?? 0
   coverSliding.value = true
-  coverDragging.value = false
-  coverX.value = forward ? -width : width
-  await Promise.all([wait(SLIDE_MS), Promise.race([newCover(from), wait(NEW_TRACK_WAIT_MS)])])
+  await Promise.all([moveCover(forward ? -width : width, speed), Promise.race([newCover(from), wait(NEW_TRACK_WAIT_MS)])])
   if (run !== slide) return
-  coverDragging.value = true
   coverX.value = forward ? width : -width
-  await nextTick()
-  // Laid out on the far side first, or the browser would animate from the side it left by
-  coverBox.value?.getBoundingClientRect()
-  endSlide()
+  await moveCover(0)
+  if (run === slide) endSlide()
 }
 
 function endSlide() {
   slide++
+  stopCover()
   coverSliding.value = false
-  coverDragging.value = false
   coverX.value = 0
 }
 
@@ -322,15 +328,17 @@ function cancelTouch() {
   if (axis === 'y') props.pull?.cancel()
   coverDrag = null
   axis = null
-  coverDragging.value = false
-  coverX.value = 0
+  if (coverX.value && !coverSliding.value) void moveCover(0)
 }
+
+defineExpose({ coverBox, showLyrics })
 </script>
 
 <template>
   <div class="flex h-full flex-col">
     <div
       class="flex items-center px-3 pb-1 select-none"
+      :style="props.awayBy ? { opacity: Math.max(0, 1 - props.awayBy * TITLE_FADE) } : undefined"
       @touchstart.passive="onTitleTouchStart"
       @touchmove="onTouchMove"
       @touchend="onTouchEnd"
@@ -369,6 +377,7 @@ function cancelTouch() {
       <div
         ref="coverBox"
         class="relative mx-auto aspect-square w-full max-w-[min(100%,42dvh)] overflow-hidden rounded-2xl bg-neutral-800 shadow-2xl"
+        :class="{ 'opacity-0': props.awayBy !== undefined }"
         @touchstart.passive="onTouchStart"
         @touchmove="onTouchMove"
         @touchend="onTouchEnd"
@@ -385,7 +394,6 @@ function cancelTouch() {
         </span>
         <div
           class="relative size-full"
-          :class="{ 'transition-transform duration-200 motion-reduce:transition-none': !coverDragging }"
           :style="coverX && !reducedMotion() ? { transform: `translateX(${coverX}px)` } : undefined"
         >
           <template v-if="showLyrics">
