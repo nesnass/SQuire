@@ -170,7 +170,7 @@ Each is a shortcut for something you can also tap.
 | --- | --- |
 | Swipe up on the bar at the bottom | Open Now playing |
 | Drag the cover left or right | Next or previous. The icon lights up when letting go will skip; drag back to call it off |
-| Drag the cover down | Close Now playing |
+| Drag the cover or the room name above it down | Close Now playing |
 | Drag or flick the top of a panel down | Close it |
 | Swipe in from the left edge, in LyrPlay | Go back |
 | Slide along the letters at the right edge | Jump through a list |

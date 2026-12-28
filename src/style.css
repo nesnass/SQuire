@@ -34,6 +34,8 @@
   --color-neutral-800: #e9e0d2;
   --color-neutral-900: #fdfaf4;
   --color-neutral-950: #f5efe4;
+  /* Behind white status bar text; the lightest of Paper's browns that it reads well on */
+  --status-strip: #7d6c5a;
 }
 /* Stays dark in every theme: the full-screen cover, whose backdrop is the blurred artwork */
 .dark-surface {
@@ -58,14 +60,14 @@ body,
   #app {
     height: 100lvh;
   }
-  /* A home-screen app on iOS always has white status bar text, so it needs something dark behind it */
+  /* A home-screen app on iOS always has white status bar text, so it needs a strip it shows up on */
   :root[data-theme='paper'] body::before {
     content: '';
     position: fixed;
     inset: 0 0 auto;
     z-index: 45;
     height: env(safe-area-inset-top);
-    background: var(--color-neutral-50);
+    background: var(--status-strip);
   }
 }
 
@@ -77,7 +79,7 @@ body,
     inset: 0 0 auto;
     z-index: 45;
     height: var(--top-pad, env(safe-area-inset-top));
-    background: var(--color-neutral-50);
+    background: var(--status-strip);
   }
 }
 

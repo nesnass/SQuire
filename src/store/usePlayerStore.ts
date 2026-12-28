@@ -247,6 +247,12 @@ function usePlayerStore() {
     return room.isStalled ? ['playlist', 'index', Number(room.status?.playlist_cur_index ?? 0)] : ['play']
   }
 
+  // LMS's own alarm and effect sounds loop in the player and can't be resumed part-way. LMS can start again if the
+  // player reports a new round while paused, so they are stopped instead, which ends an alarm just the same
+  function pauseCommand(room: Room): LmsCommand {
+    return room.track?.url?.startsWith('loop://') ? ['stop'] : ['pause', 1]
+  }
+
   function memberIds(roomId?: string): string[] {
     const room = roomId ? rooms.value.find((r) => r.id === roomId) : activeRoom.value
     return room?.members.map((m) => m.id) ?? []
@@ -488,8 +494,8 @@ function usePlayerStore() {
       const room = roomId ? rooms.value.find((r) => r.id === roomId) : activeRoom.value
       if (!room) return
       const playing = room.isPlaying
-      patch(memberIds(room.id), playing ? { mode: 'pause' } : room.isStalled ? { mode: 'play', time: 0 } : { mode: 'play' })
-      return send(room.members[0].id, playing ? ['pause', 1] : playCommand(room))
+      patch(memberIds(room.id), playing ? { mode: pauseCommand(room)[0] === 'stop' ? 'stop' : 'pause' } : room.isStalled ? { mode: 'play', time: 0 } : { mode: 'play' })
+      return send(room.members[0].id, playing ? pauseCommand(room) : playCommand(room))
     },
     next: () => whileStarting(() => send(commandTarget(), ['playlist', 'index', '+1'])),
     previous: () => whileStarting(() => send(commandTarget(), ['playlist', 'index', '-1'])),
@@ -578,7 +584,10 @@ function usePlayerStore() {
       const hidden = getters.disabledPlayers.value.filter((p) => p.isPlaying).map((p) => p.id)
       for (const r of playing) patch(memberIds(r.id), { mode: 'pause' })
       patch(hidden, { mode: 'pause' })
-      await Promise.all([...playing.map((r) => r.members[0].id), ...hidden].map((id) => send(id, ['pause', 1], false)))
+      await Promise.all([
+        ...playing.map((r) => send(r.members[0].id, pauseCommand(r), false)),
+        ...hidden.map((id) => send(id, ['pause', 1], false)),
+      ])
       await refresh()
     },
     // A disabled player leaves its group and stops, so it can't keep playing out of sight

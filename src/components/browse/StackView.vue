@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, provide, ref, watch } from 'vue'
-import { markSwiped, openLayer } from '../history'
+import { openLayer } from '../history'
 import { anySheetOpen } from '../sheetStack'
 import { useEdgeSwipe } from '../useEdgeSwipe'
 import AlbumView from './AlbumView.vue'
@@ -42,12 +42,9 @@ const frame = ref<HTMLElement | null>(null)
 const swipe = useEdgeSwipe({
   width: () => frame.value?.clientWidth ?? window.innerWidth,
   canStart: () => props.active && stack.value.length > 0 && !entering.value && !anySheetOpen(),
-  back: () => {
-    markSwiped()
-    pop()
-  },
+  back: pop,
 })
-// The level under the finger may close some other way mid-swipe, such as by the app's own back swipe
+// The level under the finger may close some other way mid-swipe
 watch(() => stack.value.length, swipe.reset, { flush: 'sync' })
 // The level underneath shows while one slides over it, either way
 const uncovering = () => entering.value || swipe.offset.value !== null

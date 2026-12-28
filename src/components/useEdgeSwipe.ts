@@ -66,7 +66,6 @@ export function useEdgeSwipe(opts: { width: () => number; canStart: () => boolea
       document.addEventListener('touchstart', onStart, { passive: true })
       document.addEventListener('touchmove', onMove, { passive: false })
       document.addEventListener('touchend', onEnd)
-      // The app taking the touch for its own back swipe arrives as a cancel
       document.addEventListener('touchcancel', springBack)
     })
     onBeforeUnmount(() => {

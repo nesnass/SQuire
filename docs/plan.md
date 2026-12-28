@@ -250,8 +250,8 @@ races with a layer opened in the same tick. Tests in `history.test.ts` cover thi
 Transition: levels in `StackView` slide in from the right over 200 ms and out the same way, with
 `motion-reduce:duration-0`, using the same `Transition` classes approach as `BottomSheet`.
 
-In a Safari tab the edge swipe is the browser's and maps to history back. A home-screen app and LyrPlay from
-1.8.3 have no edge swipe of their own; 4.1 adds one there.
+In a Safari tab the edge swipe is the browser's and maps to history back. In LyrPlay there is no history entry,
+and Squire's own edge swipe (4.1) closes stack levels.
 
 Check on a phone before merging:
 
@@ -411,9 +411,8 @@ and now playing also when its cover is; the cover follows a sideways drag and sk
 skip can be called off; an edge swipe goes back in LyrPlay; drag reorders; the letter rail scrubs.
 
 The edge swipe (`useEdgeSwipe.ts`) is on only in LyrPlay, since browsers and Android have their own. LyrPlay 1.8.2
-and older have one too, and nothing tells the page which version it is in, so `history.ts` ignores a Back that
-arrives within 700 ms of Squire's swipe. Check on an iPhone whether a home-screen app has its own before
-turning it on there.
+and older have one too, which acts only when there is a history entry to go back to, so `history.ts` adds none in
+LyrPlay. Check on an iPhone whether a home-screen app has its own before turning it on there.
 
 Rules for every gesture:
 
@@ -442,7 +441,7 @@ Left out:
 - Swipe the room name to change room: easy to do unnoticed, and the next tap then plays in the wrong room.
 - Swiping between tabs, for the reasons above.
 
-Done when: in LyrPlay, with 1.8.2 and 1.8.3, an edge swipe goes up exactly one level; a long press opens the row's menu without iOS's callout;
+Done when: a long press opens the row's menu without iOS's callout;
 vertical scrolling still works on every surface that has a gesture; each action is still reachable by tapping.
 
 ### 4.2 Localisation

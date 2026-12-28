@@ -110,6 +110,7 @@ onBeforeUnmount(() => {
   clearTimeout(barTimer)
   clearInterval(streamTimer)
   void wakeLock?.release()
+  slide++
 })
 const shuffle = computed(() => Boolean(getters.status.value?.['playlist shuffle']))
 const repeat = computed(() => getters.status.value?.['playlist repeat'] ?? 0)
@@ -201,6 +202,11 @@ function onSeek(event: Event) {
 const coverX = ref(0)
 const coverDragging = ref(false)
 const willSkip = computed(() => Math.abs(coverX.value) > SWIPE_PX)
+const coverBox = ref<HTMLElement | null>(null)
+// Set while the old cover is on its way out and the new one in
+const coverSliding = ref(false)
+let slide = 0
+let pullOnly = false
 let coverDrag: Drag | null = null
 let axis: 'x' | 'y' | null = null
 
@@ -209,8 +215,15 @@ function canSkip(forward: boolean) {
   return mode.value !== 'radio' || Boolean(forward ? nextStation.value : previousStation.value)
 }
 
-function onTouchStart(event: TouchEvent) {
+// The title row pulls the sheet down too: the header's handle alone is a thin target
+function onTitleTouchStart(event: TouchEvent) {
+  onTouchStart(event, true)
+}
+
+function onTouchStart(event: TouchEvent, titleRow = false) {
   if (event.touches.length > 1) return cancelTouch()
+  pullOnly = titleRow
+  if (coverSliding.value) endSlide()
   coverDrag = startDrag(event.touches[0].clientX, event.touches[0].clientY, event.timeStamp)
   axis = null
 }
@@ -220,7 +233,7 @@ function onTouchMove(event: TouchEvent) {
   coverDrag.move(event.touches[0].clientX, event.touches[0].clientY, event.timeStamp)
   const { dx, dy } = coverDrag
   if (!axis) {
-    if (Math.abs(dx) > Math.abs(dy)) axis = 'x'
+    if (Math.abs(dx) > Math.abs(dy) && !pullOnly) axis = 'x'
     else if (dy > 0 && canPull(event)) axis = 'y'
     // Anything else is scrolling, which belongs to the browser
     else return void (coverDrag = null)
@@ -232,7 +245,7 @@ function onTouchMove(event: TouchEvent) {
 }
 
 function canPull(event: TouchEvent): boolean {
-  if (!props.pull || showLyrics.value) return false
+  if (!props.pull || (showLyrics.value && !pullOnly)) return false
   // On a short screen the controls scroll, and the pull only takes over at the top
   return !(event.currentTarget as HTMLElement).closest('[data-scroller]')?.scrollTop
 }
@@ -240,11 +253,69 @@ function canPull(event: TouchEvent): boolean {
 function onTouchEnd(event: TouchEvent) {
   if (coverDrag && axis === 'y') props.pull?.end(coverDrag.speed(event.timeStamp).y)
   if (axis === 'x' && willSkip.value) {
-    if (coverX.value < 0) next()
+    const forward = coverX.value < 0
+    const from = trackKey()
+    if (forward) next()
     else previous()
+    // An episode only jumps ahead or back, so its cover springs back
+    if (mode.value !== 'podcast' && !reducedMotion()) {
+      coverDrag = null
+      axis = null
+      return void slideOver(forward, from)
+    }
   }
   axis = null
   cancelTouch()
+}
+
+const SLIDE_MS = 200
+const NEW_TRACK_WAIT_MS = 1500
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+function trackKey() {
+  return `${track.value?.id}:${track.value?.url}`
+}
+
+// Resolves once another track shows with its cover loaded
+function newCover(from: string): Promise<void> {
+  return new Promise((resolve) => {
+    const stop = watch(
+      trackKey,
+      (key) => {
+        if (key === from) return
+        queueMicrotask(() => stop())
+        const image = new Image()
+        image.src = art.value ?? ''
+        image.decode().then(resolve, () => resolve())
+      },
+      { immediate: true },
+    )
+    setTimeout(stop, NEW_TRACK_WAIT_MS)
+  })
+}
+
+// The old cover carries on out the way it was dragged, and the new one follows it in from the other side
+async function slideOver(forward: boolean, from: string) {
+  const run = ++slide
+  const width = coverBox.value?.clientWidth ?? 0
+  coverSliding.value = true
+  coverDragging.value = false
+  coverX.value = forward ? -width : width
+  await Promise.all([wait(SLIDE_MS), Promise.race([newCover(from), wait(NEW_TRACK_WAIT_MS)])])
+  if (run !== slide) return
+  coverDragging.value = true
+  coverX.value = forward ? width : -width
+  await nextTick()
+  // Laid out on the far side first, or the browser would animate from the side it left by
+  coverBox.value?.getBoundingClientRect()
+  endSlide()
+}
+
+function endSlide() {
+  slide++
+  coverSliding.value = false
+  coverDragging.value = false
+  coverX.value = 0
 }
 
 function cancelTouch() {
@@ -258,7 +329,13 @@ function cancelTouch() {
 
 <template>
   <div class="flex h-full flex-col">
-    <div class="flex items-center px-3 pb-1">
+    <div
+      class="flex items-center px-3 pb-1 select-none"
+      @touchstart.passive="onTitleTouchStart"
+      @touchmove="onTouchMove"
+      @touchend="onTouchEnd"
+      @touchcancel="cancelTouch"
+    >
       <button
         v-if="props.closable"
         type="button"
@@ -290,6 +367,7 @@ function cancelTouch() {
       :class="{ 'opacity-60': getters.reachable.value === false }"
     >
       <div
+        ref="coverBox"
         class="relative mx-auto aspect-square w-full max-w-[min(100%,42dvh)] overflow-hidden rounded-2xl bg-neutral-800 shadow-2xl"
         @touchstart.passive="onTouchStart"
         @touchmove="onTouchMove"
@@ -297,7 +375,7 @@ function cancelTouch() {
         @touchcancel="cancelTouch"
       >
         <span
-          v-if="coverX"
+          v-if="coverX && !coverSliding"
           class="absolute inset-y-0 grid w-15 place-items-center"
           :class="[coverX < 0 ? 'right-0' : 'left-0', willSkip ? 'text-accent' : 'text-neutral-500']"
           aria-hidden="true"
