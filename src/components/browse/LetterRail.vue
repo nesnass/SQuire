@@ -21,7 +21,8 @@ onMounted(() => {
   measure = () =>
     (gutter.value =
       document.documentElement.clientWidth -
-      scroller.getBoundingClientRect().right +
+      // Of the box around it, as the scroller itself is out of place while a swipe back uncovers it
+      (scroller.parentElement ?? scroller).getBoundingClientRect().right +
       scroller.offsetWidth -
       scroller.clientWidth)
   observer = new ResizeObserver(measure)
@@ -60,7 +61,12 @@ function onUp() {
 
 <template>
   <!-- Pointer shortcut only: the sticky letter headings are the accessible way through the list -->
-  <div aria-hidden="true" :style="{ '--gutter': `${gutter}px` }">
+  <!-- Hidden under a page that slides over the list: a moving scroller would take a fixed element along with it -->
+  <div
+    aria-hidden="true"
+    class="transition-opacity duration-150 in-data-covered:opacity-0 in-data-covered:duration-0"
+    :style="{ '--gutter': `${gutter}px` }"
+  >
     <div
       ref="rail"
       class="fixed top-1/2 right-(--gutter) z-10 flex h-[min(60dvh,28rem)] w-8 -translate-y-1/2 touch-none flex-col items-center justify-evenly select-none"

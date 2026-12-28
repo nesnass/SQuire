@@ -95,6 +95,7 @@ function routeId(route: Route) {
     <div
       ref="root"
       data-scroller
+      :data-covered="uncovering() ? '' : undefined"
       class="absolute inset-0 overflow-y-auto"
       :class="{ hidden: stack.length && !(uncovering() && stack.length === 1) }"
       :style="stack.length === 1 ? underStyle : undefined"

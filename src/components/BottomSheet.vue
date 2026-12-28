@@ -15,6 +15,7 @@ const DISMISS_PX = 100
 // Over the last stretch a sheet with `travel` fades into what it shrinks into
 const FADE_PX = 90
 const CORNER_PX = 24
+const HANDLE_FADE = 10
 
 const panel = ref<HTMLElement | null>(null)
 // How far down from open; null until it can be measured
@@ -38,6 +39,8 @@ const panelStyle = computed(() => {
     ...(props.travel && { opacity: Math.min(1, (travel.value - y.value) / FADE_PX) }),
   }
 })
+// Out of the way of what travels over it as the sheet shrinks into something
+const handleStyle = computed(() => (props.travel && y.value ? { opacity: Math.max(0, 1 - (y.value / travel.value) * HANDLE_FADE) } : undefined))
 const dim = computed(() => (y.value === null || !travel.value ? 0 : 1 - y.value / travel.value))
 
 // Sheets are modal, so one is always the topmost layer while open
@@ -176,7 +179,7 @@ onBeforeUnmount(() => {
           @pointerup="onPointerUp"
           @pointercancel="onPointerCancel"
         >
-          <div class="mx-auto mt-2 h-1 w-10 rounded-full bg-neutral-600" aria-hidden="true" />
+          <div class="mx-auto mt-2 h-1 w-10 rounded-full bg-neutral-600" :style="handleStyle" aria-hidden="true" />
           <slot name="header" :close="() => close()" />
         </div>
         <div data-scroller class="min-h-0 flex-1 overflow-y-auto">

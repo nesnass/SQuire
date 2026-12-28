@@ -371,68 +371,71 @@ defineExpose({ coverBox, showLyrics })
     <!-- Disabled while the server is unreachable: every control in here would fail -->
     <fieldset
       :disabled="getters.reachable.value === false"
-      class="mx-auto flex min-h-0 w-full max-w-md min-w-0 flex-1 flex-col justify-evenly gap-4 border-0 px-6 pt-0 pb-[max(env(safe-area-inset-bottom),1rem)]"
+      class="@container mx-auto flex min-h-0 w-full max-w-md min-w-0 flex-1 flex-col justify-evenly gap-[clamp(0.5rem,1.9dvh,1rem)] border-0 px-6 pt-0 pb-[max(env(safe-area-inset-bottom),1rem)]"
       :class="{ 'opacity-60': getters.reachable.value === false }"
     >
-      <div
-        ref="coverBox"
-        class="relative mx-auto aspect-square w-full max-w-[min(100%,42dvh)] overflow-hidden rounded-2xl bg-neutral-800 shadow-2xl"
-        :class="{ 'opacity-0': props.awayBy !== undefined }"
-        @touchstart.passive="onTouchStart"
-        @touchmove="onTouchMove"
-        @touchend="onTouchEnd"
-        @touchcancel="cancelTouch"
-      >
-        <span
-          v-if="coverX && !coverSliding"
-          class="absolute inset-y-0 grid w-15 place-items-center"
-          :class="[coverX < 0 ? 'right-0' : 'left-0', willSkip ? 'text-accent' : 'text-neutral-500']"
-          aria-hidden="true"
-        >
-          <SkipIcon v-if="mode === 'podcast'" :seconds="coverX < 0 ? 30 : 15" :forward="coverX < 0" class="size-8" />
-          <Icon v-else :name="coverX < 0 ? 'next' : 'previous'" class="size-8" />
-        </span>
+      <!-- As large as fits: it gives up height to the rows below, and stays square doing so -->
+      <div class="flex min-h-40 shrink basis-[min(100cqw,42dvh)] justify-center">
         <div
-          class="relative size-full"
-          :style="coverX && !reducedMotion() ? { transform: `translateX(${coverX}px)` } : undefined"
+          ref="coverBox"
+          class="relative aspect-square h-full overflow-hidden rounded-2xl bg-neutral-800 shadow-2xl"
+          :class="{ 'opacity-0': props.awayBy !== undefined }"
+          @touchstart.passive="onTouchStart"
+          @touchmove="onTouchMove"
+          @touchend="onTouchEnd"
+          @touchcancel="cancelTouch"
         >
-          <template v-if="showLyrics">
-            <img v-if="art" :src="art" alt="" class="absolute inset-0 size-full scale-110 object-cover opacity-30 blur-2xl" draggable="false" />
-            <!-- A tap anywhere returns to the cover; the hidden button is the same for keyboards and screen readers -->
-            <div
-              role="region"
-              :aria-label="t('nowPlaying.lyrics')"
-              class="relative size-full overflow-y-auto overscroll-contain p-6 text-lg leading-relaxed font-semibold whitespace-pre-line"
-              :class="lyrics ? 'text-neutral-50' : 'grid place-items-center text-center text-base text-neutral-300'"
-              @click="showLyrics = false"
-            >
-              {{ lyricsText }}
-            </div>
-            <button type="button" class="sr-only" @click="showLyrics = false">{{ t('nowPlaying.showCover') }}</button>
-          </template>
-          <template v-else>
-            <!-- On wide screens the cover opens cover view; on a phone a tap shows the lyrics, when there are some -->
-            <button
-              v-if="art"
-              type="button"
-              class="hidden size-full md:block md:cursor-zoom-in"
-              :aria-label="t('nowPlaying.showCoverFull')"
-              @click="enterCoverView"
-            >
-              <img :src="art" alt="" class="size-full object-cover" draggable="false" />
-            </button>
-            <button v-if="lyrics" type="button" class="size-full md:hidden" :aria-label="t('nowPlaying.showLyrics')" @click="showLyrics = true">
-              <img v-if="art" :src="art" alt="" class="size-full object-cover" draggable="false" />
-            </button>
-            <img v-else-if="art" :src="art" alt="" class="size-full object-cover md:hidden" draggable="false" />
-            <span
-              v-if="lyrics"
-              class="pointer-events-none absolute right-3 bottom-3 grid size-8 place-items-center rounded-full bg-black/60 text-white md:hidden"
-              aria-hidden="true"
-            >
-              <Icon name="lyrics" class="size-4" />
-            </span>
-          </template>
+          <span
+            v-if="coverX && !coverSliding"
+            class="absolute inset-y-0 grid w-15 place-items-center"
+            :class="[coverX < 0 ? 'right-0' : 'left-0', willSkip ? 'text-accent' : 'text-neutral-500']"
+            aria-hidden="true"
+          >
+            <SkipIcon v-if="mode === 'podcast'" :seconds="coverX < 0 ? 30 : 15" :forward="coverX < 0" class="size-8" />
+            <Icon v-else :name="coverX < 0 ? 'next' : 'previous'" class="size-8" />
+          </span>
+          <div
+            class="relative size-full"
+            :style="coverX && !reducedMotion() ? { transform: `translateX(${coverX}px)` } : undefined"
+          >
+            <template v-if="showLyrics">
+              <img v-if="art" :src="art" alt="" class="absolute inset-0 size-full scale-110 object-cover opacity-30 blur-2xl" draggable="false" />
+              <!-- A tap anywhere returns to the cover; the hidden button is the same for keyboards and screen readers -->
+              <div
+                role="region"
+                :aria-label="t('nowPlaying.lyrics')"
+                class="relative size-full overflow-y-auto overscroll-contain p-6 text-lg leading-relaxed font-semibold whitespace-pre-line"
+                :class="lyrics ? 'text-neutral-50' : 'grid place-items-center text-center text-base text-neutral-300'"
+                @click="showLyrics = false"
+              >
+                {{ lyricsText }}
+              </div>
+              <button type="button" class="sr-only" @click="showLyrics = false">{{ t('nowPlaying.showCover') }}</button>
+            </template>
+            <template v-else>
+              <!-- On wide screens the cover opens cover view; on a phone a tap shows the lyrics, when there are some -->
+              <button
+                v-if="art"
+                type="button"
+                class="hidden size-full md:block md:cursor-zoom-in"
+                :aria-label="t('nowPlaying.showCoverFull')"
+                @click="enterCoverView"
+              >
+                <img :src="art" alt="" class="size-full object-cover" draggable="false" />
+              </button>
+              <button v-if="lyrics" type="button" class="size-full md:hidden" :aria-label="t('nowPlaying.showLyrics')" @click="showLyrics = true">
+                <img v-if="art" :src="art" alt="" class="size-full object-cover" draggable="false" />
+              </button>
+              <img v-else-if="art" :src="art" alt="" class="size-full object-cover md:hidden" draggable="false" />
+              <span
+                v-if="lyrics"
+                class="pointer-events-none absolute right-3 bottom-3 grid size-8 place-items-center rounded-full bg-black/60 text-white md:hidden"
+                aria-hidden="true"
+              >
+                <Icon name="lyrics" class="size-4" />
+              </span>
+            </template>
+          </div>
         </div>
       </div>
 

@@ -27,7 +27,8 @@ async function rate(n: number) {
 </script>
 
 <template>
-  <div role="group" :aria-label="summary" class="-mx-2.5 flex">
+  <!-- The buttons' empty edges sit in the space around the row, which the cover above can use -->
+  <div role="group" :aria-label="summary" class="-mx-2.5 -mt-1 -mb-2.5 flex">
     <button
       v-for="n in STARS"
       :key="n"
