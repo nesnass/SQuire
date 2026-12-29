@@ -1,4 +1,5 @@
 import { lmsQuery } from './client'
+import { parseLyrics, type LyricLine } from './lyrics'
 
 // Lyrics, biographies, album reviews and artist photos come from the Music & Artist Information plugin,
 // which looks them up online; servers without it get none of these
@@ -27,14 +28,14 @@ async function query(params: (string | number)[]): Promise<InfoResponse | null> 
   return res.error ? null : res
 }
 
-const lyricsCache = new Map<number, string | null>()
+const lyricsCache = new Map<number, LyricLine[] | null>()
 
 // Library tracks only: a stream's title is rarely the song's
-export async function fetchLyrics(trackId: number): Promise<string | null> {
+export async function fetchLyrics(trackId: number): Promise<LyricLine[] | null> {
   const cached = lyricsCache.get(trackId)
   if (cached !== undefined) return cached
-  const res = await query(['lyrics', `track_id:${trackId}`])
-  const lyrics = res?.lyrics?.replace(/\r\n?/g, '\n').trim() || null
+  const res = await query(['lyrics', `track_id:${trackId}`, 'timestamps:1'])
+  const lyrics = res?.lyrics?.trim() ? parseLyrics(res.lyrics) : null
   lyricsCache.set(trackId, lyrics)
   return lyrics
 }

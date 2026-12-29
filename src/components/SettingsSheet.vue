@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { chooseLanguage, chosenLanguage, languageName, languages, serverLanguage, t } from '@/i18n'
+import { computed, onMounted } from 'vue'
+import { chooseLanguage, chosenLanguage, currentLanguage, languageName, languages, serverLanguage, t } from '@/i18n'
 import { themeChoice } from '@/theme'
+import { refreshScan, scan, startScan } from '@/lms/scan'
 import { hasKeyboard, mediaKeysOn, shortcutsOn } from '@/settings'
 import BottomSheet from './BottomSheet.vue'
+import { showToast } from './overlays'
 import SwitchRow from './SwitchRow.vue'
 
 const emit = defineEmits<{ close: [] }>()
@@ -12,6 +15,28 @@ const names = languages.map((code) => ({ code, name: languageName(code) })).sort
 
 function onLanguage(event: Event) {
   chooseLanguage((event.target as HTMLSelectElement).value || null)
+}
+
+// The device's own region decides the order of the date and a 12 or 24 hour clock, when it speaks Squire's language
+const region = navigator.language.split('-')[0] === currentLanguage().split('-')[0] ? navigator.language : currentLanguage()
+const when = new Intl.DateTimeFormat(region, { dateStyle: 'medium', timeStyle: 'short' })
+const scanNote = computed(() => {
+  const s = scan.value
+  if (!s) return ''
+  if (s.running) {
+    const step = s.step ?? t('scan.running')
+    return s.part === undefined ? step : t('scan.progress', { step, percent: Math.floor(s.part * 100) })
+  }
+  return s.last ? t('scan.last', { date: when.format(s.last) }) : t('scan.never')
+})
+onMounted(() => void refreshScan().catch(() => undefined))
+
+async function onScan() {
+  try {
+    await startScan()
+  } catch {
+    showToast(t('scan.couldntStart'))
+  }
 }
 </script>
 
@@ -52,6 +77,20 @@ function onLanguage(event: Event) {
           <option v-for="l in names" :key="l.code" :value="l.code" :lang="l.code">{{ l.name }}</option>
         </select>
       </label>
+      <div class="flex min-h-14 items-center gap-4 px-5 py-1">
+        <div class="min-w-0 flex-1">
+          <p class="font-medium">{{ t('scan.title') }}</p>
+          <p class="text-sm text-neutral-400">{{ scanNote }}</p>
+        </div>
+        <button
+          type="button"
+          class="min-h-11 shrink-0 rounded-full bg-neutral-800 px-4 text-sm font-semibold active:bg-neutral-700 disabled:opacity-40"
+          :disabled="!scan || scan.running"
+          @click="onScan"
+        >
+          {{ t('scan.start') }}
+        </button>
+      </div>
       <template v-if="keyboard">
         <SwitchRow v-model="shortcutsOn" :label="t('settings.shortcuts')" :hint="t('settings.shortcutsHint')" />
         <SwitchRow v-model="mediaKeysOn" :label="t('settings.mediaKeys')" :hint="t('settings.mediaKeysHint')" />

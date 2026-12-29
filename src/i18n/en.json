@@ -54,6 +54,8 @@
   "home.showAlbums": "Show albums",
   "home.recentlyAdded": "Recently added",
   "home.recentlyPlayed": "Recently played",
+  "home.random": "Random",
+  "home.randomAgain": "Show other random albums",
   "home.nonePlayed": "Albums you play will show up here.",
   "home.noAlbums": "No albums yet.",
 
@@ -68,6 +70,14 @@
   "settings.shortcutsHint": "Press ? to see them",
   "settings.mediaKeys": "Media keys",
   "settings.mediaKeysHint": "Your keyboard's play and skip keys control the room. Squire plays silence in this browser while the room plays.",
+  "scan.title": "New music",
+  "scan.last": "Last scan {date}",
+  "scan.never": "Not scanned yet",
+  "scan.running": "Scanning…",
+  "scan.progress": "{step} {percent}%",
+  "scan.start": "Scan now",
+  "scan.finished": "Scan finished",
+  "scan.couldntStart": "Couldn't start the scan",
 
   "shortcuts.title": "Keyboard shortcuts",
   "shortcuts.playPause": "Play or pause",

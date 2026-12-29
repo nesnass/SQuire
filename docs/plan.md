@@ -72,8 +72,8 @@ Missing, in order of how likely each is to send someone back to Material:
 | Go to album / artist from now playing | Low | P1.3 |
 | Sleep timer, power, per-player settings | Low for sleep/power; settings are large | P2.2 (sleep and power only) |
 
-Not planned: folders, plugin apps, a link to Material, server settings, player settings beyond sleep/power,
-library rescans. Squire covers what this household uses; add any of these when it's
+Not planned: folders, plugin apps, a link to Material, server settings, player settings beyond sleep/power.
+Squire covers what this household uses; add any of these when it's
 missed.
 
 ## UX and UI

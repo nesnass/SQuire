@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { t } from '@/i18n'
 import { fetchAlbums } from '@/lms/library'
 import { libraryViewId } from '@/lms/libraryView'
+import { scansFinished } from '@/lms/scan'
 import useFavoritesStore from '@/store/useFavoritesStore'
 import Icon from '../Icon.vue'
 import { settingsOpen } from '../overlays'
@@ -13,20 +14,22 @@ import PodcastEpisodeLists from './PodcastEpisodeLists.vue'
 import { useNav } from './nav'
 import { usePaged } from './usePaged'
 
-type Recent = 'added' | 'played'
+type Shelf = 'added' | 'played' | 'random'
 
 const RECENT = 20
 // Home should fit in about two screens; the rest are one tap away
 const FAVORITES_SHOWN = 8
 const RECENT_KEY = 'squire.homeRecent'
-const recentOptions: { id: Recent; label: string }[] = [
+const recentOptions: { id: Shelf; label: string }[] = [
   { id: 'added', label: t('home.recentlyAdded') },
   { id: 'played', label: t('home.recentlyPlayed') },
+  { id: 'random', label: t('home.random') },
 ]
 
-function readSavedRecent(): Recent {
+function readSavedRecent(): Shelf {
   try {
-    return localStorage.getItem(RECENT_KEY) === 'played' ? 'played' : 'added'
+    const saved = localStorage.getItem(RECENT_KEY)
+    return saved === 'played' || saved === 'random' ? saved : 'added'
   } catch {
     return 'added'
   }
@@ -39,21 +42,22 @@ const shownFavorites = computed(() => favorites.getters.items.value.slice(0, FAV
 const recentLists = {
   added: usePaged((start, n) => fetchAlbums(start, n, { sort: 'new' }), RECENT),
   played: usePaged((start, n) => fetchAlbums(start, n, { sort: 'recentlyplayed' }), RECENT),
+  random: usePaged((start, n) => fetchAlbums(start, n, { sort: 'random' }), RECENT),
 }
-const recentChoice = ref<Recent>(readSavedRecent())
+const recentChoice = ref<Shelf>(readSavedRecent())
 const recent = () => recentLists[recentChoice.value]
 
-// Play history moves on while listening, so it's fetched again each time it's chosen
+// Play history moves on while listening, so it's fetched again each time it's chosen; the others keep their albums
 watch(recentChoice, (choice) => {
   try {
     localStorage.setItem(RECENT_KEY, choice)
   } catch {
     // Not remembered in private browsing; the choice still applies now
   }
-  if (choice === 'played' || recentLists.added.count.value === null) recentLists[choice].reset()
+  if (choice === 'played' || recentLists[choice].count.value === null) recentLists[choice].reset()
 })
 
-watch(libraryViewId, () => Object.values(recentLists).forEach((list) => list.reset()))
+watch([libraryViewId, scansFinished], () => Object.values(recentLists).forEach((list) => list.reset()))
 
 onMounted(() => {
   void favorites.actions.refresh()
@@ -104,7 +108,18 @@ onMounted(() => {
     <PodcastEpisodeLists />
 
     <section aria-labelledby="home-recent" class="pt-6">
-      <h2 id="home-recent" class="px-4 pb-2 text-lg font-semibold">{{ t('home.albums') }}</h2>
+      <div class="flex min-h-11 items-center justify-between pr-2 pb-2 pl-4">
+        <h2 id="home-recent" class="text-lg font-semibold">{{ t('home.albums') }}</h2>
+        <button
+          v-if="recentChoice === 'random'"
+          type="button"
+          class="grid size-11 place-items-center rounded-full text-accent active:bg-neutral-900"
+          :aria-label="t('home.randomAgain')"
+          @click="recentLists.random.reset()"
+        >
+          <Icon name="shuffle" class="size-5" />
+        </button>
+      </div>
       <div class="flex gap-2 px-4 pb-3" role="group" :aria-label="t('home.showAlbums')">
         <button
           v-for="o in recentOptions"

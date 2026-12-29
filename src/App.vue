@@ -19,7 +19,7 @@ import NamePromptSheet from './components/NamePromptSheet.vue'
 import NowPlayingBody from './components/NowPlayingBody.vue'
 import NowPlayingSheet from './components/NowPlayingSheet.vue'
 import OutputSelector from './components/OutputSelector.vue'
-import { actionSheet, alarmsFor, confirmSheet, namePrompt, playlistPicker, settingsOpen } from './components/overlays'
+import { actionSheet, alarmsFor, confirmSheet, namePrompt, playlistPicker, settingsOpen, showToast } from './components/overlays'
 import PlaylistPickerSheet from './components/PlaylistPickerSheet.vue'
 import QueueSheet from './components/QueueSheet.vue'
 import RoomsView from './components/RoomsView.vue'
@@ -32,6 +32,7 @@ import Toast from './components/Toast.vue'
 import { useMediaKeys } from './components/mediaKeys'
 import { useTransport } from './components/useTransport'
 import { loadLibraryViews } from './lms/libraryView'
+import { scansFinished } from './lms/scan'
 import { host } from './native/lyrplay'
 import { hasKeyboard, shortcutsOn } from './settings'
 
@@ -112,6 +113,11 @@ async function goToLibrary(route: Route) {
   await nextTick()
   stacks.browse?.push(route)
 }
+
+watch(scansFinished, () => {
+  showToast(t('scan.finished'))
+  void loadLibraryViews().catch(() => undefined)
+})
 
 const shortcutsOpen = ref(false)
 const transport = useTransport()

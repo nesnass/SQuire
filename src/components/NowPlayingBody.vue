@@ -5,7 +5,9 @@ import usePlayerStore from '@/store/usePlayerStore'
 import useRatingsStore from '@/store/useRatingsStore'
 import { artworkUrl, formatTime, qualityLabel } from '@/lms/format'
 import { fetchLyrics } from '@/lms/info'
+import type { LyricLine } from '@/lms/lyrics'
 import Icon from './Icon.vue'
+import LyricsView from './LyricsView.vue'
 import RoomVolume from './RoomVolume.vue'
 import SkipIcon from './SkipIcon.vue'
 import StarRating from './StarRating.vue'
@@ -132,7 +134,7 @@ const repeatLabel = computed(() => [t('nowPlaying.repeatOff'), t('nowPlaying.rep
 
 // Lyrics take the cover's place: a tap on the cover on a phone, where the controls need their room, or the
 // Lyrics button on wider screens, where a tap on the cover opens cover view. Undefined while looking them up
-const lyrics = ref<string | null | undefined>(null)
+const lyrics = ref<LyricLine[] | null | undefined>(null)
 const showLyrics = ref(false)
 watch(
   () => track.value?.id,
@@ -141,12 +143,12 @@ watch(
     // Library tracks only; streams carry negative ids
     if (!id || id < 0 || mode.value === 'radio') return void (showLyrics.value = false)
     lyrics.value = undefined
-    const text = await fetchLyrics(id).catch(() => null)
-    if (track.value?.id === id) lyrics.value = text
+    const found = await fetchLyrics(id).catch(() => null)
+    if (track.value?.id === id) lyrics.value = found
   },
   { immediate: true },
 )
-const lyricsText = computed(() => lyrics.value ?? (lyrics.value === undefined ? t('nowPlaying.findingLyrics') : t('nowPlaying.noLyrics')))
+const lyricsNote = computed(() => (lyrics.value === undefined ? t('nowPlaying.findingLyrics') : t('nowPlaying.noLyrics')))
 
 const { favoriteAction } = usePlayActions()
 
@@ -404,11 +406,11 @@ defineExpose({ coverBox, showLyrics })
               <div
                 role="region"
                 :aria-label="t('nowPlaying.lyrics')"
-                class="relative size-full overflow-y-auto overscroll-contain p-6 text-lg leading-relaxed font-semibold whitespace-pre-line"
-                :class="lyrics ? 'text-neutral-50' : 'grid place-items-center text-center text-base text-neutral-300'"
+                class="relative size-full"
                 @click="showLyrics = false"
               >
-                {{ lyricsText }}
+                <LyricsView v-if="lyrics" :lines="lyrics" :position="position" />
+                <p v-else class="grid size-full place-items-center p-6 text-center font-semibold text-neutral-300">{{ lyricsNote }}</p>
               </div>
               <button type="button" class="sr-only" @click="showLyrics = false">{{ t('nowPlaying.showCover') }}</button>
             </template>

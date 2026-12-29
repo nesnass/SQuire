@@ -84,7 +84,7 @@ export async function fetchAlbums(
   start: number,
   n: number,
   opts: {
-    sort?: AlbumSort | 'yearalbum'
+    sort?: AlbumSort | 'yearalbum' | 'random'
     artistId?: number
     albumId?: number
     search?: string

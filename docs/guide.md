@@ -17,7 +17,7 @@ What Squire can do, where to find it, and what to set up first. Menus marked ⋯
 
 | Tab | What's there |
 | --- | --- |
-| Home | Favourites, new podcast episodes, and albums recently added or played. The gear opens Settings. |
+| Home | Favourites, new podcast episodes, and albums: recently added, recently played, or a random pick. The gear opens Settings. |
 | Library | Music, playlists, podcasts and radio stations. |
 | Search | Artists, albums and songs in your collection. |
 | Rooms | Every player, what it's playing, and its volume. |
@@ -53,7 +53,7 @@ Tap a tab again to return to its first screen, and once more to scroll to the to
 Tap the bar at the bottom to open it. On a wide screen it's always at the side.
 
 - **Artist and album:** tap either name to open it in the Library.
-- **Lyrics:** on a phone, tap the cover. On a wider screen, use the lyrics button.
+- **Lyrics:** on a phone, tap the cover. On a wider screen, use the lyrics button. Lyrics with timings follow the song: scroll by hand to look around, and they catch up after a few seconds. Tap again for the cover.
 - **Full-screen cover:** on a tablet or computer, tap the cover. The screen stays awake while music plays. Tap again to return.
 - **Star rating:** tap a star. Tap the current rating to clear it.
 - **⋯ menu:** add the song to favourites or a playlist, or go to its album or artist.
@@ -147,6 +147,8 @@ Tap the gear on Home. Settings apply to this device only.
 **Theme.** Dark, Paper (light), or match this device.
 
 **Language.** Squire follows LMS unless you pick a language here. To add one, see [Translating Squire](../src/i18n/TRANSLATING.md).
+
+**New music.** Shows when LMS last looked through your music folders. After adding, changing or removing files, tap **Scan now**. You can keep using Squire while it runs. This one applies to the server, not just this device.
 
 **Keyboard shortcuts** (computers only)
 

@@ -54,6 +54,8 @@
   "home.showAlbums": "Vis album",
   "home.recentlyAdded": "Nylig lagt til",
   "home.recentlyPlayed": "Nylig spilt",
+  "home.random": "Tilfeldig",
+  "home.randomAgain": "Vis andre tilfeldige album",
   "home.nonePlayed": "Album du spiller, dukker opp her.",
   "home.noAlbums": "Ingen album ennå.",
 
@@ -68,6 +70,14 @@
   "settings.shortcutsHint": "Trykk ? for å se dem",
   "settings.mediaKeys": "Medietaster",
   "settings.mediaKeysHint": "Avspillings- og hoppetastene på tastaturet styrer rommet. Squire spiller stillhet i denne nettleseren mens rommet spiller.",
+  "scan.title": "Ny musikk",
+  "scan.last": "Siste skann {date}",
+  "scan.never": "Ikke skannet ennå",
+  "scan.running": "Skanner…",
+  "scan.progress": "{step} {percent} %",
+  "scan.start": "Skann nå",
+  "scan.finished": "Skanningen er ferdig",
+  "scan.couldntStart": "Kunne ikke starte skanningen",
 
   "shortcuts.title": "Hurtigtaster",
   "shortcuts.playPause": "Spill av eller pause",

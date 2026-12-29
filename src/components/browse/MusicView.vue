@@ -14,6 +14,7 @@ import {
   type AlbumSort,
 } from '@/lms/library'
 import { libraryViewId, libraryViewName, libraryViews } from '@/lms/libraryView'
+import { scansFinished } from '@/lms/scan'
 import { groupBySection, indexOf, letterSections, type LetterSection } from '@/lms/sections'
 import type { Artist, Genre, Period, PlayTarget } from '@/lms/types'
 import usePlayerStore from '@/store/usePlayerStore'
@@ -166,9 +167,9 @@ watch(filtered, async (now, before) => {
 })
 
 watch([sort, genres, period, compilations], albums.reset)
-// Another library view has its own genres and years, so filters don't carry over. Clearing them always
+// Another library view, or a new scan, has its own genres and years, so filters don't carry over. Clearing them always
 // replaces the genres array, which reloads both lists through the watchers here
-watch(libraryViewId, () => {
+watch([libraryViewId, scansFinished], () => {
   applyFilters({ genres: [], period: null, compilations: false })
   credits.value = {}
   if (kind.value === 'artists' && role.value !== 'main') void loadCredits(role.value)
